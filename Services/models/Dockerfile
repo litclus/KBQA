@@ -2,6 +2,9 @@ FROM python:3.11-slim
 
 ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_DEFAULT_TIMEOUT=120 \
+    PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple \
     MODEL_ROOT=/models \
     TORCH_NUM_THREADS=2
 
@@ -11,8 +14,11 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends git curl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
+# Torch CPU wheel from the Aliyun PyTorch mirror; dependencies come from the
+# Tsinghua PyPI mirror configured above.
+ARG TORCH_FIND_LINKS=https://mirrors.aliyun.com/pytorch-wheels/cpu
 RUN pip install --upgrade pip \
-    && pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+    && pip install "torch==2.5.1+cpu" --find-links ${TORCH_FIND_LINKS}
 
 COPY requirements.txt ./requirements.txt
 RUN pip install -r requirements.txt

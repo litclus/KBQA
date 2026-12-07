@@ -14,6 +14,7 @@ ARG PLAYWRIGHT_DOWNLOAD_HOST=https://npmmirror.com/mirrors/playwright
 ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH \
     PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+    NPM_CONFIG_REGISTRY=https://registry.npmmirror.com \
     NODE_ENV=development
 
 RUN corepack enable \
