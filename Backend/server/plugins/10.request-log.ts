@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { recordRequest } from '../utils/metrics'
 
 export default defineNitroPlugin((nitroApp) => {
   nitroApp.hooks.hook('request', (event) => {
@@ -6,6 +7,8 @@ export default defineNitroPlugin((nitroApp) => {
     const requestId = randomUUID()
     event.context.requestId = requestId
     event.node.res.on('finish', () => {
+      const ms = Math.round(performance.now() - started)
+      recordRequest(event.node.res.statusCode, ms)
       console.log(
         JSON.stringify({
           level: event.node.res.statusCode >= 500 ? 'error' : 'info',
@@ -14,7 +17,7 @@ export default defineNitroPlugin((nitroApp) => {
           method: event.node.req.method,
           path: event.node.req.url,
           status: event.node.res.statusCode,
-          ms: Math.round(performance.now() - started)
+          ms
         })
       )
     })

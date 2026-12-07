@@ -158,13 +158,14 @@ export default defineEventHandler(async (event) => {
       if (!apiKey) throw new Error('COMPLETIONS_API_KEY is not configured')
       const prompt = buildPrompt(
         history ? `对话历史：\n${history}\n\n当前问题：${input.message}` : input.message,
-        hits
+        hits,
+        kb.settings?.systemPrompt
       )
       const model = new ChatOpenAI({
         apiKey,
-        model: env('COMPLETIONS_MODEL', 'deepseek-chat'),
-        temperature: 0.2,
-        maxTokens: intEnv('CHAT_MAX_TOKENS', 1600),
+        model: kb.settings?.model?.trim() || env('COMPLETIONS_MODEL', 'deepseek-chat'),
+        temperature: kb.settings?.temperature ?? 0.2,
+        maxTokens: kb.settings?.maxTokens ?? intEnv('CHAT_MAX_TOKENS', 1600),
         configuration: {
           baseURL: env('COMPLETIONS_BASE_URL', 'https://api.openai.com/v1'),
           defaultHeaders: env('COMPLETIONS_SESSION', 'kbqa-local')

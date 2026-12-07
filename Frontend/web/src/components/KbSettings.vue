@@ -9,6 +9,10 @@ const rerank = ref(true)
 const cache = ref(true)
 const analysis = ref(true)
 const topK = ref(6)
+const model = ref('')
+const temperature = ref(0.2)
+const maxTokens = ref(1600)
+const systemPrompt = ref('')
 const message = ref('')
 const error = ref('')
 const busy = ref(false)
@@ -18,6 +22,10 @@ function loadFrom(kb?: Kb) {
   cache.value = kb?.settings?.cacheEnabled ?? true
   analysis.value = kb?.settings?.analysisEnabled ?? true
   topK.value = kb?.settings?.topK ?? 6
+  model.value = kb?.settings?.model ?? ''
+  temperature.value = kb?.settings?.temperature ?? 0.2
+  maxTokens.value = kb?.settings?.maxTokens ?? 1600
+  systemPrompt.value = kb?.settings?.systemPrompt ?? ''
 }
 
 watch(selectedKbId, () => loadFrom(props.kbs.find((kb) => kb.id === selectedKbId.value)))
@@ -41,10 +49,14 @@ async function save() {
         rerankEnabled: rerank.value,
         cacheEnabled: cache.value,
         analysisEnabled: analysis.value,
-        topK: topK.value
+        topK: topK.value,
+        model: model.value.trim(),
+        temperature: temperature.value,
+        maxTokens: maxTokens.value,
+        systemPrompt: systemPrompt.value.trim()
       })
     })
-    message.value = '已保存；新配置会在下一次检索/入库时生效。'
+    message.value = '已保存；新配置会在下一次检索/对话/入库时生效。'
   } catch (err) {
     error.value = err instanceof ApiError ? err.message : '保存失败'
   } finally {
@@ -83,5 +95,28 @@ onMounted(() => loadFrom(props.kbs.find((kb) => kb.id === selectedKbId.value)))
       </label>
       <button class="button primary" :disabled="busy || !selectedKbId" @click="save">保存</button>
     </div>
+
+    <div class="crawl-kb">
+      <label class="field grow">
+        <span>生成模型</span>
+        <input v-model="model" placeholder="留空使用 COMPLETIONS_MODEL" />
+      </label>
+      <label class="field crawl-number">
+        <span>Temperature</span>
+        <input v-model.number="temperature" type="number" min="0" max="1" step="0.1" />
+      </label>
+      <label class="field crawl-number">
+        <span>Max tokens</span>
+        <input v-model.number="maxTokens" type="number" min="256" max="8192" step="128" />
+      </label>
+    </div>
+    <label class="field">
+      <span>附加系统提示词</span>
+      <textarea
+        v-model="systemPrompt"
+        rows="3"
+        placeholder="例如：回答保持简洁，面向运维人员，先给结论再给步骤。"
+      />
+    </label>
   </section>
 </template>

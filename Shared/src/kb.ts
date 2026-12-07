@@ -11,7 +11,12 @@ export const kbSettingsSchema = z.object({
   cacheEnabled: z.boolean().optional(),
   analysisEnabled: z.boolean().optional(),
   topK: z.number().int().min(1).max(30).optional(),
-  candidateLimit: z.number().int().min(10).max(100).optional()
+  candidateLimit: z.number().int().min(10).max(100).optional(),
+  // Per-KB generation overrides. Empty values fall back to environment.
+  model: z.string().max(80).optional(),
+  temperature: z.number().min(0).max(1).optional(),
+  maxTokens: z.number().int().min(256).max(8192).optional(),
+  systemPrompt: z.string().max(4000).optional()
 })
 export type KbSettings = z.infer<typeof kbSettingsSchema>
 

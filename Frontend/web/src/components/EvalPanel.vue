@@ -38,8 +38,28 @@ const question = ref('')
 const expectedUrl = ref('')
 const expectedTitle = ref('')
 const k = ref(5)
+const compareBase = ref('')
+const compareTarget = ref('')
+const comparison = ref<EvalComparison | null>(null)
+const comparing = ref(false)
 const error = ref('')
 const busy = ref(false)
+
+interface EvalComparison {
+  base: { id: string; k: number; hits: number; total: number; hitRate: number; createdAt: string }
+  target: { id: string; k: number; hits: number; total: number; hitRate: number; createdAt: string }
+  delta: number
+  improved: number
+  regressed: number
+  unchanged: number
+  rows: Array<{
+    caseId: string
+    question: string
+    baseHit: boolean
+    targetHit: boolean
+    change: 'improved' | 'regressed' | 'same'
+  }>
+}
 
 async function load() {
   if (!selectedKbId.value) return
@@ -50,8 +70,27 @@ async function load() {
     ])
     cases.value = caseResult.cases
     runs.value = runResult.runs
+    const done = runResult.runs.filter((item) => item.status === 'done')
+    if (!compareTarget.value && done[0]) compareTarget.value = done[0].id
+    if (!compareBase.value && done[1]) compareBase.value = done[1].id
   } catch (err) {
     error.value = err instanceof ApiError ? err.message : '加载评测失败'
+  }
+}
+
+async function compare() {
+  if (!compareBase.value || !compareTarget.value) return
+  comparing.value = true
+  error.value = ''
+  try {
+    const result = await api<{ comparison: EvalComparison }>(
+      `/kbs/${selectedKbId.value}/eval-runs/compare?base=${compareBase.value}&target=${compareTarget.value}`
+    )
+    comparison.value = result.comparison
+  } catch (err) {
+    error.value = err instanceof ApiError ? err.message : '对比失败'
+  } finally {
+    comparing.value = false
   }
 }
 
@@ -121,7 +160,12 @@ async function removeCase(item: EvalCase) {
   }
 }
 
-watch(selectedKbId, load)
+watch(selectedKbId, () => {
+  comparison.value = null
+  compareBase.value = ''
+  compareTarget.value = ''
+  void load()
+})
 onMounted(load)
 </script>
 
@@ -202,6 +246,72 @@ onMounted(load)
           <span v-for="item in run.detail" :key="item.caseId" class="badge" :class="{ ok: item.hit }">
             {{ item.hit ? '✓' : '✗' }} {{ item.question.slice(0, 22) }}
           </span>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="runs.filter((run) => run.status === 'done').length >= 2" class="eval-compare">
+      <div class="eval-run-bar">
+        <label class="field grow">
+          <span>基线</span>
+          <select v-model="compareBase">
+            <option
+              v-for="run in runs.filter((item) => item.status === 'done')"
+              :key="run.id"
+              :value="run.id"
+            >
+              Hit@{{ run.k }} {{ Math.round(run.hitRate * 100) }}% ·
+              {{ new Date(run.createdAt).toLocaleString() }}
+            </option>
+          </select>
+        </label>
+        <label class="field grow">
+          <span>对比</span>
+          <select v-model="compareTarget">
+            <option
+              v-for="run in runs.filter((item) => item.status === 'done')"
+              :key="run.id"
+              :value="run.id"
+            >
+              Hit@{{ run.k }} {{ Math.round(run.hitRate * 100) }}% ·
+              {{ new Date(run.createdAt).toLocaleString() }}
+            </option>
+          </select>
+        </label>
+        <button class="button primary" :disabled="comparing" @click="compare">
+          {{ comparing ? '对比中…' : '对比' }}
+        </button>
+      </div>
+
+      <div v-if="comparison" class="eval-run">
+        <div class="eval-run-head">
+          <strong>
+            命中率 {{ Math.round(comparison.base.hitRate * 100) }}% →
+            {{ Math.round(comparison.target.hitRate * 100) }}%
+            <span class="badge" :class="{ ok: comparison.delta > 0 }">
+              {{ comparison.delta >= 0 ? '+' : '' }}{{ Math.round(comparison.delta * 100) }}pp
+            </span>
+          </strong>
+          <span class="muted small">
+            提升 {{ comparison.improved }} · 回退 {{ comparison.regressed }} · 不变
+            {{ comparison.unchanged }}
+          </span>
+        </div>
+        <div class="table">
+          <div class="table-row table-head eval-compare-row">
+            <span>问题</span>
+            <span>基线</span>
+            <span>对比</span>
+            <span>变化</span>
+          </div>
+          <div v-for="row in comparison.rows" :key="row.caseId" class="table-row eval-compare-row">
+            <span>{{ row.question }}</span>
+            <span>{{ row.baseHit ? '✓' : '✗' }}</span>
+            <span>{{ row.targetHit ? '✓' : '✗' }}</span>
+            <span class="badge" :class="{ ok: row.change === 'improved' }">
+              {{ row.change === 'improved' ? '提升' : row.change === 'regressed' ? '回退' : '不变' }}
+            </span>
+          </div>
         </div>
       </div>
     </div>

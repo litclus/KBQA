@@ -5,6 +5,7 @@ const processes = [
   { name: 'ws', command: 'pnpm', args: ['--filter', '@kbqa/ws', 'start'] },
   { name: 'ingest', command: 'pnpm', args: ['--filter', '@kbqa/crawler', 'ingest'] },
   { name: 'eval', command: 'pnpm', args: ['--filter', '@kbqa/backend', 'eval'] },
+  { name: 'scheduler', command: 'pnpm', args: ['--filter', '@kbqa/backend', 'scheduler'] },
   { name: 'mcp', command: 'pnpm', args: ['--filter', '@kbqa/mcp', 'start'] }
 ]
 

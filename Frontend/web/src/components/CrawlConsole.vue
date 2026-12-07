@@ -17,6 +17,8 @@ const seedUrl = ref('')
 const maxPages = ref(20)
 const confirmDocs = ref(true)
 const rememberLogin = ref(false)
+const scheduleMinutes = ref<number | null>(null)
+const schedules = ref<Record<string, number | null>>({})
 const targets = ref<CrawlTarget[]>([])
 const jobs = ref<CrawlJob[]>([])
 const jobId = ref('')
@@ -64,6 +66,9 @@ async function loadTargets() {
       `/kbs/${selectedKbId.value}/crawl-targets`
     )
     targets.value = result.targets
+    for (const target of result.targets) {
+      if (!(target.id in schedules.value)) schedules.value[target.id] = target.scheduleMinutes ?? null
+    }
   } catch (err) {
     error.value = err instanceof ApiError ? err.message : '加载爬取目标失败'
   }
@@ -112,7 +117,8 @@ async function createTarget() {
         method: 'POST',
         body: JSON.stringify({
           name: new URL(seedUrl.value).hostname,
-          recipe: recipeFor(seedUrl.value.trim())
+          recipe: recipeFor(seedUrl.value.trim()),
+          scheduleMinutes: Number(scheduleMinutes.value) || null
         })
       }
     )
@@ -146,6 +152,66 @@ async function startJob(target: CrawlTarget) {
 async function watchJob(job: CrawlJob) {
   jobId.value = job.id
   await connect(job.id)
+}
+
+async function replayJob(job: CrawlJob) {
+  if (!job.targetId) return
+  busy.value = true
+  error.value = ''
+  try {
+    const result = await api<{ job: CrawlJob }>(`/crawl/jobs/${job.id}/replay`, {
+      method: 'POST'
+    })
+    jobs.value.unshift(result.job)
+    jobId.value = result.job.id
+    await connect(result.job.id)
+  } catch (err) {
+    error.value = err instanceof ApiError ? err.message : '重放失败'
+  } finally {
+    busy.value = false
+  }
+}
+
+async function saveSchedule(target: CrawlTarget) {
+  busy.value = true
+  error.value = ''
+  try {
+    const value = schedules.value[target.id]
+    const result = await api<{ target: CrawlTarget }>(
+      `/kbs/${selectedKbId.value}/crawl-targets/${target.id}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ scheduleMinutes: Number(value) || null })
+      }
+    )
+    const index = targets.value.findIndex((item) => item.id === target.id)
+    if (index >= 0) targets.value[index] = result.target
+    schedules.value[target.id] = result.target.scheduleMinutes ?? null
+  } catch (err) {
+    error.value = err instanceof ApiError ? err.message : '保存定时失败'
+  } finally {
+    busy.value = false
+  }
+}
+
+async function toggleTarget(target: CrawlTarget) {
+  busy.value = true
+  error.value = ''
+  try {
+    const result = await api<{ target: CrawlTarget }>(
+      `/kbs/${selectedKbId.value}/crawl-targets/${target.id}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ enabled: !target.enabled })
+      }
+    )
+    const index = targets.value.findIndex((item) => item.id === target.id)
+    if (index >= 0) targets.value[index] = result.target
+  } catch (err) {
+    error.value = err instanceof ApiError ? err.message : '更新目标失败'
+  } finally {
+    busy.value = false
+  }
 }
 
 async function connect(id: string) {
@@ -310,6 +376,10 @@ void loadJobs()
         <input v-model="rememberLogin" type="checkbox" />
         复用登录状态
       </label>
+      <label class="field crawl-number" title="留空表示不定时">
+        <span>定时间隔(分钟)</span>
+        <input v-model.number="scheduleMinutes" type="number" min="1" max="10080" placeholder="不定时" />
+      </label>
       <button class="button primary" :disabled="busy || !selectedKb" @click="createTarget">
         创建目标
       </button>
@@ -318,10 +388,52 @@ void loadJobs()
     <div v-if="targets.length" class="target-list">
       <div v-for="target in targets" :key="target.id" class="target-row">
         <div>
-          <strong>{{ target.name }}</strong>
+          <strong>
+            {{ target.name }}
+            <span v-if="!target.enabled" class="badge">已停用</span>
+          </strong>
           <span class="mono small muted block">{{ target.recipe.seedUrls.join(', ') }}</span>
+          <span class="muted small block">
+            <template v-if="target.scheduleMinutes">
+              每 {{ target.scheduleMinutes }} 分钟；下次
+              {{ target.nextRunAt ? new Date(target.nextRunAt).toLocaleString() : '待调度' }}
+            </template>
+            <template v-else>未设置定时</template>
+          </span>
         </div>
-        <button class="button ghost" :disabled="busy" @click="startJob(target)">开始爬取</button>
+        <div class="target-actions">
+          <input
+            v-model.number="schedules[target.id]"
+            class="schedule-input"
+            type="number"
+            min="1"
+            max="10080"
+            placeholder="分钟"
+          />
+          <button class="button ghost" :disabled="busy" @click="saveSchedule(target)">保存定时</button>
+          <button class="button ghost" :disabled="busy" @click="toggleTarget(target)">
+            {{ target.enabled ? '停用' : '启用' }}
+          </button>
+          <button class="button ghost" :disabled="busy" @click="startJob(target)">开始爬取</button>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="jobs.length" class="target-list">
+      <p class="muted small">最近任务</p>
+      <div v-for="job in jobs.slice(0, 5)" :key="job.id" class="target-row">
+        <div>
+          <strong class="mono small">{{ job.id.slice(0, 8) }}</strong>
+          <span class="muted small block">
+            {{ job.status }} · {{ new Date(job.createdAt).toLocaleString() }}
+          </span>
+        </div>
+        <div class="target-actions">
+          <button class="button ghost" @click="watchJob(job)">查看</button>
+          <button class="button ghost" :disabled="busy || !job.targetId" @click="replayJob(job)">
+            重放
+          </button>
+        </div>
       </div>
     </div>
 

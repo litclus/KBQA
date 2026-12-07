@@ -16,6 +16,9 @@ export interface CrawlTargetRow {
   recipe: CrawlRecipe
   enabled: boolean
   schedule: string | null
+  schedule_minutes: number | null
+  next_run_at: Date | null
+  last_run_at: Date | null
   created_at: Date
 }
 
@@ -39,6 +42,9 @@ export function mapTarget(row: CrawlTargetRow) {
     recipe: row.recipe,
     enabled: row.enabled,
     schedule: row.schedule,
+    scheduleMinutes: row.schedule_minutes,
+    nextRunAt: row.next_run_at?.toISOString() ?? null,
+    lastRunAt: row.last_run_at?.toISOString() ?? null,
     createdAt: row.created_at.toISOString()
   }
 }
@@ -76,16 +82,46 @@ export async function createTarget(
   user: UserRow,
   name: string,
   recipe: CrawlRecipe,
-  schedule?: string
+  scheduleMinutes?: number | null
 ) {
   const id = randomUUID()
   const result = await adminQuery<CrawlTargetRow>(
-    `INSERT INTO crawl_targets (id, kb_id, name, recipe, schedule, created_by)
-     VALUES ($1, $2, $3, $4::jsonb, $5, $6)
+    `INSERT INTO crawl_targets (id, kb_id, name, recipe, schedule_minutes, next_run_at, created_by)
+     VALUES ($1, $2, $3, $4::jsonb, $5, CASE WHEN $5::int IS NULL THEN NULL ELSE now() + make_interval(mins => $5) END, $6)
      RETURNING *`,
-    [id, kb.id, name, JSON.stringify(recipe), schedule ?? null, user.id]
+    [id, kb.id, name, JSON.stringify(recipe), scheduleMinutes ?? null, user.id]
   )
   return mapTarget(result.rows[0]!)
+}
+
+export async function updateTarget(
+  kbId: string,
+  targetId: string,
+  input: { enabled?: boolean; scheduleMinutes?: number | null }
+) {
+  const result = await adminQuery<CrawlTargetRow>(
+    `UPDATE crawl_targets SET
+       enabled = COALESCE($3, enabled),
+       schedule_minutes = CASE WHEN $4::boolean THEN $5::int ELSE schedule_minutes END,
+       next_run_at = CASE
+         WHEN $4::boolean AND $5::int IS NOT NULL THEN now() + make_interval(mins => $5)
+         WHEN $4::boolean THEN NULL
+         ELSE next_run_at
+       END,
+       updated_at = now()
+     WHERE id = $1 AND kb_id = $2
+     RETURNING *`,
+    [
+      targetId,
+      kbId,
+      input.enabled ?? null,
+      input.scheduleMinutes !== undefined,
+      input.scheduleMinutes ?? null
+    ]
+  )
+  const row = result.rows[0]
+  if (!row) apiError('NOT_FOUND', '爬取目标不存在', 404)
+  return mapTarget(row)
 }
 
 export async function listJobs(kbId: string, limit = 50, offset = 0) {

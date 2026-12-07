@@ -13,6 +13,12 @@ interface Status {
     storageStates: number
   }
   flags: { cache: boolean; rerank: boolean; analysis: boolean }
+  metrics: {
+    uptimeSeconds: number
+    requests: number
+    durationMs: number
+    byStatus: Record<string, number>
+  }
   time: string
 }
 
@@ -89,7 +95,16 @@ onMounted(load)
           <span colspan="2">{{ status.counts.users }} / {{ status.counts.kbs }} / {{ status.counts.jobs }}（运行 {{ status.counts.runningJobs }}）</span>
         </div>
       </div>
-      <p class="muted small">存储的登录状态：{{ status.counts.storageStates }} 个 · {{ new Date(status.time).toLocaleString() }}</p>
+      <p class="muted small">
+        存储的登录状态：{{ status.counts.storageStates }} 个 · 运行
+        {{ Math.floor(status.metrics.uptimeSeconds / 60) }} 分钟 · 请求
+        {{ status.metrics.requests }} 次 · 平均
+        {{ status.metrics.requests ? Math.round(status.metrics.durationMs / status.metrics.requests) : 0 }}ms
+        · {{ new Date(status.time).toLocaleString() }}
+      </p>
+      <p class="muted small">
+        Prometheus：<span class="mono">GET /api/metrics</span>（配置 METRICS_TOKEN 后使用 Bearer）
+      </p>
     </template>
   </section>
 </template>

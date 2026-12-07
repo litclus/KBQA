@@ -2,6 +2,7 @@ import { defineEventHandler } from 'h3'
 import { requireAdmin } from '../../utils/auth'
 import { adminQuery } from '../../utils/db'
 import { env } from '../../utils/env'
+import { metricsSnapshot } from '../../utils/metrics'
 import { redis } from '../../utils/redis'
 
 async function check(url: string): Promise<boolean> {
@@ -70,6 +71,7 @@ export default defineEventHandler(async (event) => {
       rerank: env('RERANK_ENABLED', 'true') !== 'false',
       analysis: env('ANALYSIS_ENABLED', 'true') !== 'false'
     },
+    metrics: metricsSnapshot(),
     time: new Date().toISOString()
   }
 })

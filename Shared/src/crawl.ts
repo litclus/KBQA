@@ -197,6 +197,15 @@ export const crawlTargetSchema = z.object({
   recipe: crawlRecipeSchema,
   enabled: z.boolean().default(true),
   schedule: z.string().nullable().optional(),
+  scheduleMinutes: z.number().int().min(1).max(10080).nullable().optional(),
+  nextRunAt: z.string().nullable().optional(),
+  lastRunAt: z.string().nullable().optional(),
   createdAt: z.string()
 })
 export type CrawlTarget = z.infer<typeof crawlTargetSchema>
+
+export const updateCrawlTargetInputSchema = z.object({
+  enabled: z.boolean().optional(),
+  scheduleMinutes: z.number().int().min(1).max(10080).nullable().optional()
+})
+export type UpdateCrawlTargetInput = z.infer<typeof updateCrawlTargetInputSchema>

@@ -10,7 +10,8 @@
     "typecheck": "nuxt typecheck",
     "migrate": "tsx scripts/migrate.ts",
     "reconcile": "tsx scripts/reconcile.ts",
-    "eval": "tsx scripts/eval-worker.ts"
+    "eval": "tsx scripts/eval-worker.ts",
+    "scheduler": "tsx scripts/scheduler.ts"
   },
   "dependencies": {
     "@kbqa/shared": "workspace:*",
