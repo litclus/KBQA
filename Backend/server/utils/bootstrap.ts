@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { hash as argonHash } from '@node-rs/argon2'
 import { adminPool, quoteIdent, withAdminTransaction } from './db'
 import { boolEnv, env } from './env'
 
@@ -116,4 +117,26 @@ async function doBootstrap(): Promise<void> {
       `ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO ${quotedAppRole}`
     )
   })
+
+  await ensureBootstrapAdmin()
+}
+
+async function ensureBootstrapAdmin(): Promise<void> {
+  const username = env('BOOTSTRAP_ADMIN_USERNAME').trim()
+  const password = env('BOOTSTRAP_ADMIN_PASSWORD')
+  if (!username || !password) return
+
+  const existing = await adminPool.query(`SELECT 1 FROM users WHERE lower(username) = lower($1)`, [
+    username
+  ])
+  if (existing.rowCount) return
+
+  const passwordHash = await argonHash(password)
+  await adminPool.query(
+    `INSERT INTO users (username, email, password_hash, role)
+     VALUES ($1, NULL, $2, 'admin')
+     ON CONFLICT DO NOTHING`,
+    [username, passwordHash]
+  )
+  console.log(`[kbqa] bootstrap admin ${username} created`)
 }

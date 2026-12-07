@@ -153,6 +153,7 @@ Nginx 反代：`/` 和 `/api` → API，`/ws` → WS 网关。
 - `DATABASE_URL`：迁移/建库用高权限连接。
 - `APP_DATABASE_URL`：API/Worker 运行时连接。
 - `JWT_SECRET` / `SESSION_SECRET`：生产必须替换。
+- `BOOTSTRAP_ADMIN_USERNAME` / `BOOTSTRAP_ADMIN_PASSWORD`：启动时若账号不存在则创建管理员，留空关闭。
 - `EMBEDDING_BASE_URL` / `RERANK_BASE_URL`：默认指向 models 容器 `/v1`。
 - `GLOBAL_RERANK_CANDIDATES`：跨库检索合并后送入重排的候选数，默认 40。
 - `PARSER_URL`：默认 `http://parser:8001`。

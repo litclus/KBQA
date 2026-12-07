@@ -17,6 +17,8 @@ docker compose --env-file .env -f docker/compose.yml up -d --build
 
 访问 `http://localhost`，第一个注册账号会成为管理员（`BOOTSTRAP_FIRST_ADMIN=true`）。
 
+也可以在 `.env` 设置 `BOOTSTRAP_ADMIN_USERNAME` / `BOOTSTRAP_ADMIN_PASSWORD`，启动时自动创建管理员；密码请在生产环境及时更换。
+
 检查：
 
 ```bash
