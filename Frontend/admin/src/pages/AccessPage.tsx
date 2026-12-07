@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import { Select } from '../Select'
 import { toast } from '../toast'
 import { errorMessage, useKbs } from '../useKbs'
 
@@ -110,13 +111,28 @@ export const AccessPage = () => {
       <section className="card">
         <div className="card-head">
           <div><h3>成员</h3><p className="muted small">owner / editor / viewer 角色控制知识库访问。</p></div>
-          <select className="input" style={{ width: 220 }} value={kbId} onChange={(event) => setKbId(event.target.value)}>
-            {kbs.map((kb) => <option key={kb.id} value={kb.id}>{kb.name}</option>)}
-          </select>
+          <Select
+            value={kbId}
+            options={kbs.map((kb) => ({ value: kb.id, label: kb.name }))}
+            onChange={setKbId}
+            ariaLabel="知识库"
+          />
         </div>
         <div className="form-row">
           <label className="field grow"><span>用户名或邮箱</span><input value={username} onChange={(event) => setUsername(event.target.value)} placeholder="添加成员" /></label>
-          <label className="field" style={{ width: 130 }}><span>角色</span><select value={role} onChange={(event) => setRole(event.target.value)}><option value="viewer">viewer</option><option value="editor">editor</option><option value="owner">owner</option></select></label>
+          <label className="field" style={{ width: 130 }}>
+            <span>角色</span>
+            <Select
+              value={role}
+              options={[
+                { value: 'viewer', label: 'viewer' },
+                { value: 'editor', label: 'editor' },
+                { value: 'owner', label: 'owner' }
+              ]}
+              onChange={setRole}
+              ariaLabel="成员角色"
+            />
+          </label>
           <button className="btn btn-primary" disabled={busy || !kbId} onClick={addMember}>添加</button>
         </div>
         <div className="table" style={{ marginTop: 12 }}>

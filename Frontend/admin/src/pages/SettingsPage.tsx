@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import { Select } from '../Select'
 import { toast } from '../toast'
 import { errorMessage, useKbs } from '../useKbs'
 
@@ -61,9 +62,12 @@ export const SettingsPage = () => {
       <div className="form-row">
         <label className="field grow">
           <span>知识库</span>
-          <select value={kbId} onChange={(event) => setKbId(event.target.value)}>
-            {kbs.map((kb) => <option key={kb.id} value={kb.id}>{kb.name}</option>)}
-          </select>
+          <Select
+            value={kbId}
+            options={kbs.map((kb) => ({ value: kb.id, label: kb.name }))}
+            onChange={setKbId}
+            ariaLabel="知识库"
+          />
         </label>
         <label className="checkline"><input type="checkbox" checked={settings.rerankEnabled ?? true} onChange={(event) => update('rerankEnabled', event.target.checked)} /> 重排</label>
         <label className="checkline"><input type="checkbox" checked={settings.cacheEnabled ?? true} onChange={(event) => update('cacheEnabled', event.target.checked)} /> 缓存</label>
@@ -88,11 +92,16 @@ export const SettingsPage = () => {
         </label>
         <label className="field" style={{ width: 150 }}>
           <span>回答语言</span>
-          <select value={settings.answerLanguage ?? 'auto'} onChange={(event) => update('answerLanguage', event.target.value as Settings['answerLanguage'])}>
-            <option value="auto">自动</option>
-            <option value="zh">中文</option>
-            <option value="en">English</option>
-          </select>
+          <Select
+            value={settings.answerLanguage ?? 'auto'}
+            options={[
+              { value: 'auto', label: '自动' },
+              { value: 'zh', label: '中文' },
+              { value: 'en', label: 'English' }
+            ]}
+            onChange={(value) => update('answerLanguage', value as Settings['answerLanguage'])}
+            ariaLabel="回答语言"
+          />
         </label>
       </div>
       <label className="field" style={{ marginTop: 12 }}>

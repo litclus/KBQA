@@ -209,13 +209,20 @@ a {
 
 .content {
   display: grid;
+  justify-items: center;
   align-content: start;
   gap: 16px;
+  flex: 1;
+  min-height: 0;
   width: 100%;
-  max-width: 1180px;
-  margin: 0 auto;
+  margin: 0;
   padding: 20px 28px 64px;
   overflow-y: auto;
+}
+
+.content > * {
+  width: 100%;
+  max-width: 1180px;
 }
 
 .card {
@@ -295,6 +302,10 @@ a {
 .field textarea:focus {
   border-color: var(--dsw-alias-brand-primary);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, transparent);
+}
+
+.field > button {
+  width: 100%;
 }
 
 .checkline {

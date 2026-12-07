@@ -201,6 +201,9 @@ importers:
 
   Frontend/admin:
     dependencies:
+      clsx:
+        specifier: 2.1.1
+        version: 2.1.1
       react:
         specifier: 18.3.1
         version: 18.3.1
@@ -230,7 +233,7 @@ importers:
         specifier: ^6.0.7
         version: 6.4.6(@types/node@22.20.7)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)
 
-  Frontend/web:
+  Frontend/chat:
     dependencies:
       '@types/katex':
         specifier: ^0.16.5

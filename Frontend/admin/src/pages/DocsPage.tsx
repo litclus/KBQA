@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import { Select } from '../Select'
 import { toast } from '../toast'
 import { errorMessage, useKbs } from '../useKbs'
 
@@ -79,9 +80,12 @@ export const DocsPage = () => {
       <section className="card">
         <div className="card-head">
           <div><h3>文档</h3><p className="muted small">按知识库查看已入库文档、章节和切块数量。</p></div>
-          <select className="input" style={{ width: 220 }} value={kbId} onChange={(event) => setKbId(event.target.value)}>
-            {kbs.map((kb) => <option key={kb.id} value={kb.id}>{kb.name}</option>)}
-          </select>
+          <Select
+            value={kbId}
+            options={kbs.map((kb) => ({ value: kb.id, label: kb.name }))}
+            onChange={setKbId}
+            ariaLabel="知识库"
+          />
         </div>
         <div className="table">
           <div className="row row-head"><span>文档</span><span>状态</span><span>章节 / 切块</span><span>版本</span></div>

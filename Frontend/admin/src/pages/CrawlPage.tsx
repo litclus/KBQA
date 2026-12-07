@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import { Select } from '../Select'
 import { toast } from '../toast'
 import { errorMessage, useKbs } from '../useKbs'
 
@@ -125,9 +126,12 @@ export const CrawlPage = () => {
       <section className="card">
         <div className="card-head">
           <div><h3>爬取</h3><p className="muted small">Playwright 抓取、文档发现与入库；实时截图在任务运行页查看。</p></div>
-          <select className="input" style={{ width: 220 }} value={kbId} onChange={(event) => setKbId(event.target.value)}>
-            {kbs.map((kb) => <option key={kb.id} value={kb.id}>{kb.name}</option>)}
-          </select>
+          <Select
+            value={kbId}
+            options={kbs.map((kb) => ({ value: kb.id, label: kb.name }))}
+            onChange={setKbId}
+            ariaLabel="知识库"
+          />
         </div>
         <div className="form-row">
           <label className="field grow"><span>入口 URL</span><input value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://example.com/docs" /></label>

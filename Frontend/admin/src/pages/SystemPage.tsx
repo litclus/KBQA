@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import { Select } from '../Select'
 import { errorMessage } from '../useKbs'
 import { toast } from '../toast'
 
@@ -107,13 +108,18 @@ export const SystemPage = () => {
             <h3>指标趋势</h3>
             <p className="muted small">最近 {hours} 小时的队列积压与运行中任务。</p>
           </div>
-          <select className="input" value={hours} onChange={(event) => setHours(Number(event.target.value))} style={{ width: 120 }}>
-            <option value={1}>1 小时</option>
-            <option value={6}>6 小时</option>
-            <option value={24}>24 小时</option>
-            <option value={72}>3 天</option>
-            <option value={168}>7 天</option>
-          </select>
+          <Select
+            value={String(hours)}
+            options={[
+              { value: '1', label: '1 小时' },
+              { value: '6', label: '6 小时' },
+              { value: '24', label: '24 小时' },
+              { value: '72', label: '3 天' },
+              { value: '168', label: '7 天' }
+            ]}
+            onChange={(value) => setHours(Number(value))}
+            ariaLabel="时间范围"
+          />
         </div>
         {samples.length < 2 ? <p className="muted small">样本不足，采样器每分钟写入一次。</p> : (
           <>

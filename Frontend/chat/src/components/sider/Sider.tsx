@@ -109,7 +109,7 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
       </div>
       <div className={styles.bottom}>
         {isAdmin ? (
-          <a className={styles.settings} href="/admin">
+          <a className={styles.settings} href={__ADMIN_URL__}>
             <span className={styles.settingsIcon}>
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6">
                 <rect x="3" y="3" width="7" height="7" rx="1.5" />

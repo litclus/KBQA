@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { Select } from '../base/Select.js'
 import { useKb } from '../../services/kb.js'
 import styles from './KbSelect.module.css'
 
@@ -13,21 +14,17 @@ export const KbSelect = () => {
   }, [load])
 
   return (
-    <label className={styles.wrap}>
+    <div className={styles.wrap}>
       <span className={styles.label}>知识库</span>
-      <select
-        className={styles.select}
+      <Select
         value={selectedId ?? ''}
-        onChange={(event) => select(event.target.value)}
+        options={kbs.map((kb) => ({ value: kb.id, label: kb.name }))}
+        onChange={select}
+        placeholder="暂无可用知识库"
+        ariaLabel="知识库"
         disabled={!kbs.length}
-      >
-        {kbs.length ? null : <option value="">暂无可用知识库</option>}
-        {kbs.map((kb) => (
-          <option key={kb.id} value={kb.id}>
-            {kb.name}
-          </option>
-        ))}
-      </select>
-    </label>
+        className={styles.select}
+      />
+    </div>
   )
 }

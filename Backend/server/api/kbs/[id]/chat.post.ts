@@ -8,6 +8,7 @@ import { assertSameOrigin, requireUser } from '../../../utils/auth'
 import { env, intEnv } from '../../../utils/env'
 import { apiError, requireRouteParam } from '../../../utils/http'
 import { requireKbRole } from '../../../utils/kb'
+import { getProviderConfig } from '../../../utils/providers'
 import { buildPrompt, embedQuery, rerank, searchKb } from '../../../utils/rag'
 import { getJson, getKbVersion, rateLimit, setJson } from '../../../utils/redis'
 import { parseInput } from '../../../utils/validate'
@@ -154,8 +155,9 @@ export default defineEventHandler(async (event) => {
       answer = '知识库中没有找到足够信息来回答这个问题。'
       send({ type: 'token', text: answer })
     } else {
-      const apiKey = env('COMPLETIONS_API_KEY')
-      if (!apiKey) throw new Error('COMPLETIONS_API_KEY is not configured')
+      const provider = await getProviderConfig('completions')
+      const apiKey = provider.apiKey
+      if (!apiKey) throw new Error('未配置 Completions API Key，请在管理后台 API 配置中设置')
       const prompt = buildPrompt(
         history ? `对话历史：\n${history}\n\n当前问题：${input.message}` : input.message,
         hits,
@@ -164,13 +166,13 @@ export default defineEventHandler(async (event) => {
       )
       const model = new ChatOpenAI({
         apiKey,
-        model: kb.settings?.model?.trim() || env('COMPLETIONS_MODEL', 'deepseek-chat'),
+        model: kb.settings?.model?.trim() || provider.model || 'deepseek-chat',
         temperature: kb.settings?.temperature ?? 0.2,
         maxTokens: kb.settings?.maxTokens ?? intEnv('CHAT_MAX_TOKENS', 1600),
         configuration: {
-          baseURL: env('COMPLETIONS_BASE_URL', 'https://api.openai.com/v1'),
-          defaultHeaders: env('COMPLETIONS_SESSION', 'kbqa-local')
-            ? { 'x-opencode-session': env('COMPLETIONS_SESSION', 'kbqa-local') }
+          baseURL: provider.baseUrl || 'https://api.openai.com/v1',
+          defaultHeaders: provider.session
+            ? { 'x-opencode-session': provider.session }
             : undefined
         }
       })

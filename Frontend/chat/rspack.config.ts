@@ -80,15 +80,22 @@ export const createConfig = ({
       scriptLoading: 'defer',
       meta: { 'application-version': version },
     }),
-    new rspack.DefinePlugin({ __API_ORIGIN__: JSON.stringify(apiOrigin) }),
+    new rspack.DefinePlugin({
+      __API_ORIGIN__: JSON.stringify(apiOrigin),
+      __ADMIN_URL__: JSON.stringify(
+        process.env.ADMIN_URL || (dev ? 'http://localhost:9090/admin/kbs' : '/admin')
+      ),
+    }),
     new rspack.CopyRspackPlugin({
       patterns: [{ from: path.resolve(root, 'LICENSE'), to: 'LICENSE', toType: 'file' }],
     }),
   ],
   performance: { hints: false },
   devServer: {
-    port: 8090,
-    proxy: [{ context: ['/api'], target: 'http://localhost:3000', changeOrigin: true }],
+    port: 3000,
+    host: '::1',
+    historyApiFallback: true,
+    proxy: [{ context: ['/api'], target: process.env.API_PROXY || 'http://127.0.0.1:8080', changeOrigin: true }],
     ...devServer,
   },
 })

@@ -85,7 +85,11 @@ const initialThemePreference = (): ThemePreference => {
 }
 
 /** 未保存过时使用服务端默认音色 stella（海星） */
-const initialTtsVoice = (): TtsVoice => (read(KEYS.ttsVoice) === 'tide' ? 'tide' : 'stella')
+const initialTtsVoice = (): TtsVoice => {
+  const saved = read(KEYS.ttsVoice)
+  const allowed: TtsVoice[] = ['冰糖', '茉莉', '苏打', '白桦', 'Mia', 'Chloe', 'Milo', 'Dean']
+  return allowed.includes(saved as TtsVoice) ? (saved as TtsVoice) : '冰糖'
+}
 
 export const useSettings = create<Settings>(() => ({
   apiKey: read(KEYS.apiKey) ?? 'kbqa-session',

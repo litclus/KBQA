@@ -310,8 +310,14 @@ const TtsVoiceSetting = () => {
           ariaLabel={t('settingsTtsVoice')}
           value={ttsVoice}
           options={[
-            { value: 'stella', label: t('settingsTtsVoiceStella') },
-            { value: 'tide', label: t('settingsTtsVoiceTide') },
+            { value: '冰糖', label: '冰糖 · 中文女声' },
+            { value: '茉莉', label: '茉莉 · 中文女声' },
+            { value: '苏打', label: '苏打 · 中文男声' },
+            { value: '白桦', label: '白桦 · 中文男声' },
+            { value: 'Mia', label: 'Mia · English female' },
+            { value: 'Chloe', label: 'Chloe · English female' },
+            { value: 'Milo', label: 'Milo · English male' },
+            { value: 'Dean', label: 'Dean · English male' }
           ]}
           onChange={setTtsVoice}
         />

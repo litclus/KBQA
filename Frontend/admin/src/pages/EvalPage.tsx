@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import { Select } from '../Select'
 import { toast } from '../toast'
 import { errorMessage, useKbs } from '../useKbs'
 
@@ -129,9 +130,12 @@ export const EvalPage = () => {
       <section className="card">
         <div className="card-head">
           <div><h3>评测集</h3><p className="muted small">用固定问题检查 TopK 是否命中预期页面/标题，不调用生成模型。</p></div>
-          <select className="input" style={{ width: 220 }} value={kbId} onChange={(event) => setKbId(event.target.value)}>
-            {kbs.map((kb) => <option key={kb.id} value={kb.id}>{kb.name}</option>)}
-          </select>
+          <Select
+            value={kbId}
+            options={kbs.map((kb) => ({ value: kb.id, label: kb.name }))}
+            onChange={setKbId}
+            ariaLabel="知识库"
+          />
         </div>
         <div className="form-row">
           <label className="field grow"><span>问题</span><input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="评测问题" /></label>

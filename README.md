@@ -12,7 +12,7 @@ KBQA/
     migrations/            public schema 迁移
     server/api/            REST 路由
     server/utils/          DB / Redis / 认证 / KB schema 生命周期
-  Frontend/web/            React + Rspack 聊天前端（Markdown、引用、会话侧栏）
+  Frontend/chat/            React + Rspack 聊天前端（Markdown、引用、会话侧栏）
   Frontend/admin/          React + Vite 独立管理后台（嵌套路由 + 固定侧栏）
   Shared/                  @kbqa/shared：Zod schema 与公共类型
   Crawler/
@@ -29,7 +29,7 @@ KBQA/
 
 ## 前端
 
-- `Frontend/web`：React 18 + Rspack，路径 `/`、`/login`。完整聊天 UI：Markdown、代码高亮、公式、Mermaid、引用、会话侧栏、深浅主题。
+- `Frontend/chat`：React 18 + Rspack，路径 `/`、`/login`。完整聊天 UI：Markdown、代码高亮、公式、Mermaid、引用、会话侧栏、深浅主题。
 - `Frontend/admin`：React 18 + Vite，路径 `/admin/*`。独立后台，嵌套路由与固定侧栏。
 - 聊天通过 `/api/anthropic/v1/messages` 适配层接入 KBQA 检索问答；管理端直接调用 `/api/*`。
 - 两个前端都使用同源 HttpOnly Cookie 登录，不再使用 API Key 作为登录态。
@@ -82,18 +82,22 @@ docker compose --env-file .env -f docker/compose.yml up -d --build
 
 打开 http://localhost。第一个注册账号会成为管理员。
 
-本机热更新开发时，可只起基础设施，再在宿主机跑 `pnpm dev:api` / `pnpm dev:web` / `pnpm dev:admin`：
+本机热更新开发时，可一键启动基础设施和三个服务：
 
 ```bash
-docker compose --env-file .env -f docker/compose.yml up -d postgres redis models
-pnpm migrate
-pnpm dev:api
-pnpm dev:web
-pnpm dev:admin
+pnpm dev
 ```
 
-- 聊天前端：`http://localhost:8090`
-- 管理后台：`http://localhost:5174/admin/`
+等价于：
+
+```bash
+pnpm dev:infra
+pnpm --parallel --stream --filter @kbqa/backend --filter @kbqa/chat --filter @kbqa/admin run dev
+```
+
+- 后端 API：`http://localhost:8080`
+- 聊天前端：`http://localhost:3000`
+- 管理后台：`http://localhost:9090/admin/`
 
 ### 只起数据库/Redis
 

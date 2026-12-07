@@ -6,6 +6,7 @@ import { AuthGate } from './AuthGate'
 import { ToastHost } from './toast'
 import { KbsPage } from './pages/KbsPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { ProvidersPage } from './pages/ProvidersPage'
 import { CrawlPage } from './pages/CrawlPage'
 import { DocsPage } from './pages/DocsPage'
 import { EvalPage } from './pages/EvalPage'
@@ -24,6 +25,7 @@ createRoot(document.getElementById('root') as HTMLElement).render(
             <Route index element={<Navigate to="kbs" replace />} />
             <Route path="kbs" element={<KbsPage />} />
             <Route path="settings" element={<SettingsPage />} />
+            <Route path="providers" element={<ProvidersPage />} />
             <Route path="crawl" element={<CrawlPage />} />
             <Route path="docs" element={<DocsPage />} />
             <Route path="eval" element={<EvalPage />} />

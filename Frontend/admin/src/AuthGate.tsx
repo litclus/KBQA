@@ -8,19 +8,20 @@ export const AuthGate = ({ children }: { children: ReactNode }) => {
     fetch('/api/auth/me', { credentials: 'include' })
       .then(async (response) => {
         if (!response.ok) {
-          const next = `${window.location.pathname}${window.location.search}`
-          window.location.replace(`/login?next=${encodeURIComponent(next)}`)
+          const next = `${window.location.origin}${window.location.pathname}${window.location.search}`
+          window.location.replace(`${__LOGIN_URL__}?next=${encodeURIComponent(next)}`)
           return
         }
         const body = (await response.json()) as { user?: User }
         if (body.user?.role !== 'admin') {
-          window.location.replace('/')
+          window.location.replace(__WEB_URL__)
           return
         }
         setReady(true)
       })
       .catch(() => {
-        window.location.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`)
+        const next = `${window.location.origin}${window.location.pathname}${window.location.search}`
+        window.location.replace(`${__LOGIN_URL__}?next=${encodeURIComponent(next)}`)
       })
   }, [])
   if (!ready) {

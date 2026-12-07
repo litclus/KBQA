@@ -3,12 +3,11 @@ import { ApiError, API_ORIGIN, request } from './client.js'
 /**
  * 语音接口：
  * - ASR：POST /v1/tools/asr，multipart 上传 WAV / Ogg Opus，一次返回全文
- * - TTS：POST /v1/tools/tts，返回音频字节流（产出首帧后即返回 200）
- * 鉴权都用 Authorization: Bearer。
+ * - TTS：POST /api/speech/tts，返回裸 PCM 字节流
  */
 const TOOLS_BASE_URL = `${API_ORIGIN}/v1/tools`
 
-export type TtsVoice = 'stella' | 'tide'
+export type TtsVoice = '冰糖' | '茉莉' | '苏打' | '白桦' | 'Mia' | 'Chloe' | 'Milo' | 'Dean'
 
 /** TTS 输出的裸 PCM 参数：24kHz、单声道、16-bit 小端 */
 export const TTS_SAMPLE_RATE = 24000
@@ -25,7 +24,7 @@ export const transcribe = async (
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}` },
     body: form,
-    signal,
+    signal
   })
   const raw = await response.text()
   let body: unknown
@@ -45,19 +44,23 @@ export const transcribe = async (
   return body.text
 }
 
-/** 语音合成：返回裸 PCM 字节流；服务端默认过滤代码块、表格、引用标记与长公式 */
+/** 语音合成：调用 KBQA 后端，返回裸 PCM 字节流（24kHz / mono / PCM16LE）。 */
 export const synthesize = async (
-  apiKey: string,
   text: string,
   voice: TtsVoice,
   signal: AbortSignal
 ): Promise<ReadableStream<Uint8Array>> => {
-  const response = await request(`${TOOLS_BASE_URL}/tts`, {
+  const response = await fetch(`${API_ORIGIN}/speech/tts`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, voice_id: voice, format: 'pcm', filter_markdown: true }),
-    signal,
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ text, voice }),
+    signal
   })
+  if (!response.ok) {
+    const raw = await response.text().catch(() => '')
+    throw new ApiError('http', raw || `TTS request failed (${response.status})`, response.status)
+  }
   if (!response.body) {
     throw new ApiError('protocol', await response.text())
   }

@@ -1,4 +1,4 @@
-# KBQA Web
+# KBQA Chat
 
 KBQA 的聊天前端，基于 React + Rspack。
 
@@ -14,7 +14,7 @@ KBQA 的聊天前端，基于 React + Rspack。
 ## 开发
 
 ```bash
-pnpm --filter @kbqa/web dev
+pnpm --filter @kbqa/chat dev
 ```
 
 开发服务器默认 `http://localhost:8090`，`/api` 代理到 `http://localhost:3000`。
@@ -22,10 +22,10 @@ pnpm --filter @kbqa/web dev
 ## 构建
 
 ```bash
-pnpm --filter @kbqa/web build
+pnpm --filter @kbqa/chat build
 ```
 
-产物在 `Frontend/web/dist`，由应用容器复制到 `Backend/public` 统一提供。
+产物在 `Frontend/chat/dist`，由应用容器复制到 `Backend/public` 统一提供。
 
 ## API
 

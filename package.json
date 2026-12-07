@@ -9,8 +9,10 @@
     "node": ">=22"
   },
   "scripts": {
+    "dev": "pnpm dev:infra && pnpm --parallel --stream --filter @kbqa/backend --filter @kbqa/chat --filter @kbqa/admin run dev",
+    "dev:infra": "docker compose --env-file .env -f docker/compose.yml -f docker/compose.dev.yml up -d postgres redis models parser",
     "dev:api": "pnpm --filter @kbqa/backend dev",
-    "dev:web": "pnpm --filter @kbqa/web dev",
+    "dev:chat": "pnpm --filter @kbqa/chat dev",
     "dev:admin": "pnpm --filter @kbqa/admin dev",
     "dev:worker": "pnpm --filter @kbqa/crawler dev",
     "dev:ws": "pnpm --filter @kbqa/ws dev",

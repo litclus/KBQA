@@ -9,7 +9,7 @@
 ## 目录
 
 ```text
-Frontend/web/    React 18 + Rspack 聊天前端
+Frontend/chat/    React 18 + Rspack 聊天前端
 Frontend/admin/  React 18 + Vite 管理后台
 ```
 
@@ -60,7 +60,7 @@ POST /api/anthropic/v1/messages
 
 ## 验证
 
-- `pnpm --filter @kbqa/web typecheck` / build
+- `pnpm --filter @kbqa/chat typecheck` / build
 - `pnpm --filter @kbqa/admin typecheck` / build
 - 登录后 `/` 显示 chat-demo 聊天界面
 - `/admin/*` 各路由标题和侧栏正确，无浏览器错误

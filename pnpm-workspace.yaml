@@ -1,6 +1,6 @@
 packages:
   - Shared
   - Backend
-  - Frontend/web
+  - Frontend/chat
   - Frontend/admin
   - Crawler/*
