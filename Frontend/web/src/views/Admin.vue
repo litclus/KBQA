@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import type { Kb } from '@kbqa/shared'
 import { useAuthStore } from '../stores/auth'
 import { api, ApiError } from '../lib/api'
+import { notify } from '../lib/toast'
 import CrawlConsole from '../components/CrawlConsole.vue'
 import DocumentList from '../components/DocumentList.vue'
 import SearchDebug from '../components/SearchDebug.vue'
@@ -52,8 +53,10 @@ async function createKb() {
     kbs.value.unshift(result.kb)
     name.value = ''
     description.value = ''
+    notify('知识库已创建', 'success')
   } catch (err) {
     error.value = err instanceof ApiError ? err.message : '创建失败'
+    notify(error.value, 'error')
   } finally {
     busy.value = false
   }
@@ -66,8 +69,10 @@ async function removeKb(kb: Kb) {
   try {
     await api(`/kbs/${kb.id}`, { method: 'DELETE' })
     kbs.value = kbs.value.filter((item) => item.id !== kb.id)
+    notify('知识库已删除', 'success')
   } catch (err) {
     error.value = err instanceof ApiError ? err.message : '删除失败'
+    notify(error.value, 'error')
   } finally {
     busy.value = false
   }

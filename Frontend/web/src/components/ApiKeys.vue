@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import type { Kb } from '@kbqa/shared'
 import { api, ApiError } from '../lib/api'
+import { notify } from '../lib/toast'
 
 interface KeyRecord {
   id: string
@@ -19,6 +20,7 @@ const keys = ref<KeyRecord[]>([])
 const name = ref('')
 const kbId = ref('')
 const expiresInDays = ref<number | ''>('')
+const scopes = ref<string[]>(['kb:read'])
 const createdKey = ref('')
 const error = ref('')
 const busy = ref(false)
@@ -34,6 +36,10 @@ async function load() {
 
 async function create() {
   if (!name.value.trim()) return
+  if (!scopes.value.length) {
+    error.value = '至少选择一个 scope'
+    return
+  }
   busy.value = true
   error.value = ''
   createdKey.value = ''
@@ -43,14 +49,17 @@ async function create() {
       body: JSON.stringify({
         name: name.value.trim(),
         kbId: kbId.value || undefined,
+        scopes: scopes.value,
         expiresInDays: expiresInDays.value === '' ? undefined : Number(expiresInDays.value)
       })
     })
     createdKey.value = result.key
     name.value = ''
+    notify('API Key 已创建', 'success')
     await load()
   } catch (err) {
     error.value = err instanceof ApiError ? err.message : '创建失败'
+    notify(error.value, 'error')
   } finally {
     busy.value = false
   }
@@ -60,9 +69,11 @@ async function revoke(key: KeyRecord) {
   if (!window.confirm(`撤销 API Key「${key.name}」？`)) return
   try {
     await api(`/api-keys/${key.id}`, { method: 'DELETE' })
+    notify('API Key 已撤销', 'success')
     await load()
   } catch (err) {
     error.value = err instanceof ApiError ? err.message : '撤销失败'
+    notify(error.value, 'error')
   }
 }
 
@@ -99,18 +110,24 @@ onMounted(load)
         <span>有效天数</span>
         <input v-model.number="expiresInDays" type="number" min="1" max="365" placeholder="永久" />
       </label>
+      <label class="checkline"><input v-model="scopes" type="checkbox" value="kb:read" /> read</label>
+      <label class="checkline"><input v-model="scopes" type="checkbox" value="kb:write" /> write</label>
+      <label class="checkline"><input v-model="scopes" type="checkbox" value="kb:admin" /> admin</label>
       <button class="button primary" :disabled="busy" @click="create">创建</button>
     </div>
 
     <div class="table">
       <div class="table-row table-head key-row">
-        <span>名称</span>
+        <span>名称 / scopes</span>
         <span>范围</span>
         <span>最近使用 / 过期</span>
         <span />
       </div>
       <div v-for="key in keys" :key="key.id" class="table-row key-row">
-        <span>{{ key.name }}</span>
+        <span>
+          {{ key.name }}
+          <small class="muted block mono">{{ key.scopes.join(', ') }}</small>
+        </span>
         <span class="muted small">{{ key.kbName || '全局' }}</span>
         <span class="muted small">
           {{ key.lastUsedAt ? new Date(key.lastUsedAt).toLocaleString() : '未使用' }}

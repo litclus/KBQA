@@ -2,6 +2,7 @@
 import { onMounted, ref, watch } from 'vue'
 import type { Kb } from '@kbqa/shared'
 import { api, ApiError } from '../lib/api'
+import { notify } from '../lib/toast'
 
 const props = defineProps<{ kbs: Kb[] }>()
 const selectedKbId = ref(props.kbs[0]?.id ?? '')
@@ -13,6 +14,7 @@ const model = ref('')
 const temperature = ref(0.2)
 const maxTokens = ref(1600)
 const systemPrompt = ref('')
+const answerLanguage = ref<'auto' | 'zh' | 'en'>('auto')
 const message = ref('')
 const error = ref('')
 const busy = ref(false)
@@ -26,6 +28,7 @@ function loadFrom(kb?: Kb) {
   temperature.value = kb?.settings?.temperature ?? 0.2
   maxTokens.value = kb?.settings?.maxTokens ?? 1600
   systemPrompt.value = kb?.settings?.systemPrompt ?? ''
+  answerLanguage.value = kb?.settings?.answerLanguage ?? 'auto'
 }
 
 watch(selectedKbId, () => loadFrom(props.kbs.find((kb) => kb.id === selectedKbId.value)))
@@ -53,12 +56,15 @@ async function save() {
         model: model.value.trim(),
         temperature: temperature.value,
         maxTokens: maxTokens.value,
-        systemPrompt: systemPrompt.value.trim()
+        systemPrompt: systemPrompt.value.trim(),
+        answerLanguage: answerLanguage.value
       })
     })
     message.value = '已保存；新配置会在下一次检索/对话/入库时生效。'
+    notify('知识库配置已保存', 'success')
   } catch (err) {
     error.value = err instanceof ApiError ? err.message : '保存失败'
+    notify(error.value, 'error')
   } finally {
     busy.value = false
   }
@@ -108,6 +114,14 @@ onMounted(() => loadFrom(props.kbs.find((kb) => kb.id === selectedKbId.value)))
       <label class="field crawl-number">
         <span>Max tokens</span>
         <input v-model.number="maxTokens" type="number" min="256" max="8192" step="128" />
+      </label>
+      <label class="field">
+        <span>回答语言</span>
+        <select v-model="answerLanguage">
+          <option value="auto">自动</option>
+          <option value="zh">中文</option>
+          <option value="en">English</option>
+        </select>
       </label>
     </div>
     <label class="field">

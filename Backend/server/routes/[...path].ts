@@ -1,16 +1,6 @@
-import { createReadStream, existsSync } from 'node:fs'
-import { extname, resolve } from 'node:path'
-import { defineEventHandler, getRequestURL, sendStream, setHeader, setResponseStatus } from 'h3'
-
-function findIndex(): string | null {
-  const candidates = [
-    resolve(process.cwd(), 'Backend/.output/public/index.html'),
-    resolve(process.cwd(), '.output/public/index.html'),
-    resolve(process.cwd(), 'Backend/public/index.html'),
-    resolve(process.cwd(), 'public/index.html')
-  ]
-  return candidates.find((candidate) => existsSync(candidate)) ?? null
-}
+import { defineEventHandler, getRequestURL, setResponseStatus } from 'h3'
+import { extname } from 'node:path'
+import { serveSpa } from '../utils/spa'
 
 export default defineEventHandler((event) => {
   const path = getRequestURL(event).pathname
@@ -25,12 +15,5 @@ export default defineEventHandler((event) => {
     return 'not found'
   }
 
-  const index = findIndex()
-  if (!index) {
-    setResponseStatus(event, 404)
-    return 'SPA is not built. Run pnpm --filter @kbqa/web build.'
-  }
-
-  setHeader(event, 'content-type', 'text/html; charset=utf-8')
-  return sendStream(event, createReadStream(index))
+  return serveSpa(event)
 })

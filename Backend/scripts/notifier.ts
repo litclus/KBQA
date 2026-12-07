@@ -10,6 +10,7 @@ import {
 import { computeAlerts, type Alert } from '../server/utils/alerts'
 import { closeDb } from '../server/utils/db'
 import { env, intEnv } from '../server/utils/env'
+import { buildWebhookPayload } from '../server/utils/webhook'
 
 const here = dirname(fileURLToPath(import.meta.url))
 config({ path: resolve(here, '../../.env') })
@@ -23,6 +24,7 @@ const webhooks = [env('ALERT_WEBHOOK_URL'), ...env('ALERT_WEBHOOK_URLS').split('
   .filter(Boolean)
 const intervalSeconds = Math.max(15, intEnv('ALERT_CHECK_SECONDS', 60))
 const cooldownSeconds = Math.max(60, intEnv('ALERT_COOLDOWN_SECONDS', 3600))
+const format = env('ALERT_WEBHOOK_FORMAT', 'generic')
 const stateKey = 'kbqa:alert:state'
 
 let stopping = false
@@ -73,13 +75,12 @@ async function tick() {
   ]
   if (!lines.length) return
 
-  const payload = {
-    text: lines.join('\n'),
+  const payload = buildWebhookPayload(format, lines.join('\n'), {
     status: report.status,
     alerts: claimed,
     recovered: recovered.map((alert) => alert.id),
     checkedAt: report.checkedAt
-  }
+  })
 
   const results = await Promise.allSettled(webhooks.map((url) => send(url, payload)))
   const delivered = results.filter((result) => result.status === 'fulfilled').length

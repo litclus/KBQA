@@ -159,7 +159,8 @@ export default defineEventHandler(async (event) => {
       const prompt = buildPrompt(
         history ? `对话历史：\n${history}\n\n当前问题：${input.message}` : input.message,
         hits,
-        kb.settings?.systemPrompt
+        kb.settings?.systemPrompt,
+        kb.settings?.answerLanguage
       )
       const model = new ChatOpenAI({
         apiKey,

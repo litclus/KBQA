@@ -16,7 +16,8 @@ export const kbSettingsSchema = z.object({
   model: z.string().max(80).optional(),
   temperature: z.number().min(0).max(1).optional(),
   maxTokens: z.number().int().min(256).max(8192).optional(),
-  systemPrompt: z.string().max(4000).optional()
+  systemPrompt: z.string().max(4000).optional(),
+  answerLanguage: z.enum(['auto', 'zh', 'en']).optional()
 })
 export type KbSettings = z.infer<typeof kbSettingsSchema>
 
