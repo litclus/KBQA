@@ -1,11 +1,12 @@
-# Single application image:
-#   api     -> node Backend/.output/server/index.mjs
-#   ws      -> pnpm --filter @kbqa/ws start
-#   mcp     -> pnpm --filter @kbqa/mcp start
+# Shared application image:
+#   app     -> api + ws + ingest (docker/app-entrypoint.mjs)
 #   worker  -> pnpm --filter @kbqa/crawler start
+#   mcp     -> pnpm --filter @kbqa/mcp start
+#   parser  -> /opt/parser-venv/bin/uvicorn app:app (pdfplumber)
 #
-# The Vue build is copied into Backend/public so the API container also serves
-# the SPA. Chromium is present because the worker shares this image.
+# The Vue build is copied into Backend/public so the app container also serves
+# the SPA. Chromium and the Python PDF parser are baked in so parser/worker can
+# run as separate containers from this one image.
 ARG NODE_BASE=kbqa/node-playwright:local
 
 FROM ${NODE_BASE} AS build
@@ -47,7 +48,20 @@ ENV NODE_ENV=production \
 WORKDIR /app
 
 COPY --from=build /app /app
+COPY docker/app-entrypoint.mjs /app/docker/app-entrypoint.mjs
+COPY Services/parser /app/Services/parser
 
-EXPOSE 3000 3001 3002
+RUN if [ -f /etc/apt/sources.list.d/debian.sources ]; then \
+      sed -i 's|deb.debian.org|mirrors.aliyun.com|g' /etc/apt/sources.list.d/debian.sources; \
+    fi \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends python3 python3-venv \
+    && python3 -m venv /opt/parser-venv \
+    && /opt/parser-venv/bin/pip install --no-cache-dir \
+       --index-url https://pypi.tuna.tsinghua.edu.cn/simple \
+       -r /app/Services/parser/requirements.txt \
+    && rm -rf /var/lib/apt/lists/*
 
-CMD ["node", "Backend/.output/server/index.mjs"]
+EXPOSE 3000 3001 8001
+
+CMD ["node", "docker/app-entrypoint.mjs"]

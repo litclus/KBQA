@@ -8,7 +8,6 @@ Set-Location $root
 
 $images = @(
   'kbqa/node-playwright:local',
-  'kbqa/parser:local',
   'kbqa/models:cpu',
   'kbqa/app:local'
 ) | Where-Object {

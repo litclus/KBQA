@@ -2,7 +2,7 @@
 
 面向网站/文档的知识库问答系统。目标形态是：自动爬取网站与文档，按章节构建知识库，pgvector + BM25 混合召回，Qwen3 重排，前端对话 + 后台管理。
 
-当前已完成 **Phase 1（项目初始化 + 基础镜像）** 和 **Phase 2（爬取、WS 登录/验证码、文档发现、Nginx）**；内容分析与对话在 Phase 3 接入。
+当前已完成 **Phase 1（项目初始化 + 基础镜像）**、**Phase 2（爬取、WS 登录/验证码、文档发现、Nginx）** 和 **Phase 3（章节解析、内容分析、混合召回、对话）**。
 
 ## 目录
 
@@ -34,12 +34,12 @@ KBQA/
 - 前端：登录/注册（含图形验证码）、知识库列表、管理端知识库增删。
 - 基础镜像：
   - `kbqa/models:cpu`：Python + Qwen3 Embedding/Reranker，ModelScope 构建时下载模型。
-  - `kbqa/parser:local`：pdfplumber + pypdf，返回 PDF 页面/文字块/表格/书签。
   - `kbqa/node-playwright:local`：Node 22 + pnpm + Chromium（Docker Hub + npmmirror 下载浏览器）。
-- 应用镜像：`kbqa/app:local` 一个镜像，同一镜像用不同 command 起 api / ws / mcp / worker；Vue 静态产物由 API 的 Nitro 托管。
+- 应用镜像：`kbqa/app:local` 包含 API、WS、ingest、pdfplumber 和 Vue dist；同一镜像用不同 command 起 app / parser / worker / mcp。
 - Phase 2：爬取配方 API、Playwright Worker、Redis Streams、WS 实时截图/登录/验证码回传、文档发现与勾选、孤儿角色对账、内部 MCP。
-- Nginx 统一入口：`/` 与 `/api` → API，`/ws` → WS。
-- compose：ParadeDB（pgvector + pg_search）、Redis、models、parser、app、nginx。
+- Phase 3：HTML/PDF/DOCX 章节树、pdfplumber 表格、LLM 内容分析、章节切块、Qwen3 embedding、pgvector + BM25 + RRF + rerank、对话 SSE、文档列表。
+- Nginx 统一入口：`/` 与 `/api` → app，`/ws` → app 的 WS 进程。
+- compose：ParadeDB（pgvector + pg_search）、Redis、models、app、parser、worker、nginx。
 
 ## 快速开始（本机）
 
@@ -54,18 +54,20 @@ cp .env.example .env
 # 编辑 .env：填 COMPLETIONS_*，本地 JWT_SECRET 可先用默认值
 # 本机 5432 若被占用，保持默认的 5433（compose 已把 Postgres 映射到 5433）
 
-# 3. 起基础设施（首次会构建 models/parser，models 约 2.5GB 模型权重）
-docker compose -f docker/compose.infra.yml up -d --build
+# 3. 构建并启动完整栈（首次构建 models，约 2.5GB 模型权重）
+docker compose -f docker/compose.yml up -d --build
+```
 
-# 4. 建表 + 基础角色
+打开 http://localhost:8080。第一个注册账号会成为管理员。
+
+本机热更新开发时，可只起基础设施，再在宿主机跑 `pnpm dev:api` / `pnpm dev:web`：
+
+```bash
+docker compose -f docker/compose.yml up -d postgres redis models
 pnpm migrate
-
-# 5. 起 API 与前端
 pnpm dev:api
 pnpm dev:web
 ```
-
-打开 http://localhost:5173。第一个注册账号会成为管理员。
 
 ### 只起数据库/Redis
 
@@ -88,22 +90,24 @@ Nginx 反代：`/` 和 `/api` → API，`/ws` → WS 网关。
 ```bash
 # Windows
 ./scripts/build-base-images.ps1
-./scripts/build-base-images.ps1 -SkipModels   # 先快速验证 node/parser
+./scripts/build-base-images.ps1 -SkipModels
 
 # Linux / macOS
 ./scripts/build-base-images.sh
 ./scripts/build-base-images.sh --skip-models
 ```
 
-完整栈 5 个镜像：
+镜像：
 
 | 镜像 | 内容 | 说明 |
 |---|---|---|
 | `kbqa/node-playwright:local` | Node 22 + pnpm + Chromium | 应用镜像的基座 |
-| `kbqa/parser:local` | Python 3.11 + pdfplumber + pypdf | 不做 OCR |
 | `kbqa/models:cpu` | Python + torch CPU + Qwen3 双模型 | 构建时下载模型，镜像较大 |
-| `kbqa/app:local` | API + WS + MCP + Worker + Vue dist | 同一镜像，四个容器不同 command |
+| `kbqa/app:local` | API + WS + ingest + parser + Vue dist | 同一镜像，app/parser/worker/mcp 不同 command |
 | `paradedb` + `redis` | 官方镜像 | 数据库与队列 |
+
+parser 已并入 `kbqa/app:local`，单独容器启动
+`/opt/parser-venv/bin/uvicorn app:app --app-dir /app/Services/parser --port 8001`。
 
 应用镜像：
 
@@ -125,7 +129,7 @@ Nginx 反代：`/` 和 `/api` → API，`/ws` → WS 网关。
 - `public`：用户、刷新令牌、KB 元数据、成员、爬取任务、对话、审计。
 - 每个 KB：`kb_<12位hex>` schema，owner 为同名 `NOLOGIN` 角色，角色继承 `kb`。
 - 运行时角色 `kbqa_app` 为 `NOINHERIT`，只被授予各 KB 角色；请求内用 `SET LOCAL ROLE` + `SET LOCAL search_path`，连接池不残留权限。
-- 删除 KB 走 API 事务：`DROP SCHEMA ... CASCADE` → `DROP OWNED BY` → `REVOKE` → `DROP ROLE`。直接 SQL 删 schema 的孤儿角色由后续对账任务清理（Phase 2）。
+- 删除 KB 走 API 事务：`DROP SCHEMA ... CASCADE` → `DROP OWNED BY` → `REVOKE` → `DROP ROLE`。直接 SQL 删 schema 的孤儿角色由对账任务清理。
 
 ## 环境变量
 
@@ -142,10 +146,9 @@ Nginx 反代：`/` 和 `/api` → API，`/ws` → WS 网关。
 
 ## 后续路线
 
-- **Phase 3**：HTML/PDF/DOCX 章节树、pdfplumber 表格、LLM 内容分析、章节切块、pgvector + pg_search BM25 + RRF + 重排、对话 SSE。
-- **Phase 4**：文档/召回调试、任务监控、storageState 加密复用、更多管理端能力。
+- **Phase 4**：召回调试面板、任务监控、storageState 加密复用、更多管理端能力、缓存与降级策略。
 
-Phase 2 详细范围与验证见 [docs/PHASE2.md](docs/PHASE2.md)。
+Phase 2 / 3 详细范围与验证见 [docs/PHASE2.md](docs/PHASE2.md)、[docs/PHASE3.md](docs/PHASE3.md)。
 
 ## 许可
 

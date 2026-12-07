@@ -9,6 +9,7 @@ export function intEnv(name: string, fallback: number): number {
 }
 
 export const DATABASE_URL = env('DATABASE_URL', 'postgres://kbqa:kbqa@localhost:5433/kbqa')
+export const APP_DATABASE_URL = env('APP_DATABASE_URL', 'postgres://kbqa_app:kbqa_app@localhost:5433/kbqa')
 export const REDIS_URL = env('REDIS_URL', 'redis://localhost:6379')
 export const ARTIFACTS_DIR = env('ARTIFACTS_DIR', './data/artifacts')
 export const CRAWL_USER_AGENT = env(

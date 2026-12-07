@@ -4,6 +4,7 @@ import type { Kb } from '@kbqa/shared'
 import { useAuthStore } from '../stores/auth'
 import { api, ApiError } from '../lib/api'
 import CrawlConsole from '../components/CrawlConsole.vue'
+import DocumentList from '../components/DocumentList.vue'
 
 const auth = useAuthStore()
 const kbs = ref<Kb[]>([])
@@ -157,6 +158,8 @@ onMounted(load)
         </section>
 
         <CrawlConsole :kbs="kbs" />
+
+        <DocumentList :kbs="kbs" />
 
         <section class="card">
           <div class="card-head">

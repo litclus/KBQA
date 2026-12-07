@@ -9,7 +9,6 @@ IMAGES=()
 
 for image in \
   kbqa/node-playwright:local \
-  kbqa/parser:local \
   kbqa/models:cpu \
   kbqa/app:local; do
   if docker image inspect "$image" >/dev/null 2>&1; then

@@ -31,3 +31,6 @@ Thumbs.db
 
 logs/
 
+
+docker/compose.override.yml
+

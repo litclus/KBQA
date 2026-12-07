@@ -6,6 +6,15 @@ declare module 'turndown-plugin-gfm' {
   export const taskListItems: TurndownService.Plugin
 }
 
+declare module 'word-extractor' {
+  interface ExtractedDocument {
+    getBody(): string
+  }
+  export default class WordExtractor {
+    extract(source: Buffer | string): Promise<ExtractedDocument>
+  }
+}
+
 declare module 'robots-parser' {
   interface Robots {
     isAllowed(url: string, userAgent?: string): boolean | undefined

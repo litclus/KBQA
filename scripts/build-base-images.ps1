@@ -1,7 +1,6 @@
 param(
   [switch]$SkipModels,
-  [switch]$SkipNode,
-  [switch]$SkipParser
+  [switch]$SkipNode
 )
 
 $ErrorActionPreference = 'Stop'
@@ -11,11 +10,6 @@ Set-Location $root
 if (-not $SkipNode) {
   Write-Host '==> building kbqa/node-playwright:local'
   docker build -t kbqa/node-playwright:local -f docker/node-playwright.Dockerfile .
-}
-
-if (-not $SkipParser) {
-  Write-Host '==> building kbqa/parser:local'
-  docker build -t kbqa/parser:local -f Services/parser/Dockerfile Services/parser
 }
 
 if (-not $SkipModels) {
