@@ -150,3 +150,28 @@ CREATE TABLE IF NOT EXISTS crawl_states (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE kbs ADD COLUMN IF NOT EXISTS settings jsonb NOT NULL DEFAULT '{}'::jsonb;
+
+CREATE TABLE IF NOT EXISTS eval_cases (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  kb_id uuid NOT NULL REFERENCES kbs(id) ON DELETE CASCADE,
+  question text NOT NULL,
+  expected_url text,
+  expected_title text,
+  created_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS eval_cases_kb_idx ON eval_cases(kb_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS eval_runs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  kb_id uuid NOT NULL REFERENCES kbs(id) ON DELETE CASCADE,
+  created_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  k integer NOT NULL DEFAULT 5,
+  total integer NOT NULL,
+  hit_at_k integer NOT NULL,
+  detail jsonb NOT NULL DEFAULT '[]'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS eval_runs_kb_idx ON eval_runs(kb_id, created_at DESC);

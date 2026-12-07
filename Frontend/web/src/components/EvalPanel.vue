@@ -1,0 +1,181 @@
+<script setup lang="ts">
+import { onMounted, ref, watch } from 'vue'
+import type { Kb } from '@kbqa/shared'
+import { api, ApiError } from '../lib/api'
+
+interface EvalCase {
+  id: string
+  question: string
+  expectedUrl?: string
+  expectedTitle?: string
+  createdAt: string
+}
+
+interface EvalRun {
+  id: string
+  k: number
+  total: number
+  hitAtK: number
+  hitRate: number
+  detail: Array<{
+    caseId: string
+    question: string
+    hit: boolean
+    expectedUrl?: string
+    expectedTitle?: string
+  }>
+  createdAt: string
+}
+
+const props = defineProps<{ kbs: Kb[] }>()
+const selectedKbId = ref(props.kbs[0]?.id ?? '')
+const cases = ref<EvalCase[]>([])
+const runs = ref<EvalRun[]>([])
+const question = ref('')
+const expectedUrl = ref('')
+const expectedTitle = ref('')
+const k = ref(5)
+const error = ref('')
+const busy = ref(false)
+
+async function load() {
+  if (!selectedKbId.value) return
+  try {
+    const [caseResult, runResult] = await Promise.all([
+      api<{ cases: EvalCase[] }>(`/kbs/${selectedKbId.value}/eval-cases`),
+      api<{ runs: EvalRun[] }>(`/kbs/${selectedKbId.value}/eval-runs`)
+    ])
+    cases.value = caseResult.cases
+    runs.value = runResult.runs
+  } catch (err) {
+    error.value = err instanceof ApiError ? err.message : '加载评测失败'
+  }
+}
+
+async function addCase() {
+  if (!question.value.trim()) return
+  busy.value = true
+  error.value = ''
+  try {
+    await api(`/kbs/${selectedKbId.value}/eval-cases`, {
+      method: 'POST',
+      body: JSON.stringify({
+        question: question.value.trim(),
+        expectedUrl: expectedUrl.value.trim() || undefined,
+        expectedTitle: expectedTitle.value.trim() || undefined
+      })
+    })
+    question.value = ''
+    expectedUrl.value = ''
+    expectedTitle.value = ''
+    await load()
+  } catch (err) {
+    error.value = err instanceof ApiError ? err.message : '添加用例失败'
+  } finally {
+    busy.value = false
+  }
+}
+
+async function run() {
+  busy.value = true
+  error.value = ''
+  try {
+    const result = await api<{ run: EvalRun }>(`/kbs/${selectedKbId.value}/eval-runs`, {
+      method: 'POST',
+      body: JSON.stringify({ k: k.value })
+    })
+    runs.value.unshift(result.run)
+  } catch (err) {
+    error.value = err instanceof ApiError ? err.message : '评测失败'
+  } finally {
+    busy.value = false
+  }
+}
+
+async function removeCase(item: EvalCase) {
+  try {
+    await api(`/kbs/${selectedKbId.value}/eval-cases/${item.id}`, { method: 'DELETE' })
+    await load()
+  } catch (err) {
+    error.value = err instanceof ApiError ? err.message : '删除失败'
+  }
+}
+
+watch(selectedKbId, load)
+onMounted(load)
+</script>
+
+<template>
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h3>评测集</h3>
+        <p class="muted small">用固定问题检查 topK 是否命中预期页面/标题，不调用生成模型。</p>
+      </div>
+      <label class="field doc-kb-select">
+        <span>知识库</span>
+        <select v-model="selectedKbId">
+          <option v-for="kb in kbs" :key="kb.id" :value="kb.id">{{ kb.name }}</option>
+        </select>
+      </label>
+    </div>
+
+    <p v-if="error" class="notice error">{{ error }}</p>
+
+    <div class="crawl-kb">
+      <label class="field grow">
+        <span>问题</span>
+        <input v-model="question" placeholder="评测问题" />
+      </label>
+      <label class="field grow">
+        <span>预期 URL</span>
+        <input v-model="expectedUrl" placeholder="https://..." />
+      </label>
+      <label class="field grow">
+        <span>或预期标题</span>
+        <input v-model="expectedTitle" placeholder="文档标题片段" />
+      </label>
+      <button class="button primary" :disabled="busy" @click="addCase">添加用例</button>
+    </div>
+
+    <div class="table">
+      <div class="table-row table-head eval-row">
+        <span>问题</span>
+        <span>预期</span>
+        <span />
+      </div>
+      <div v-for="item in cases" :key="item.id" class="table-row eval-row">
+        <span>{{ item.question }}</span>
+        <span class="muted small">{{ item.expectedUrl || item.expectedTitle }}</span>
+        <span class="row-actions">
+          <button class="button ghost danger" @click="removeCase(item)">删除</button>
+        </span>
+      </div>
+      <p v-if="!cases.length" class="muted pad">还没有评测用例</p>
+    </div>
+
+    <div class="eval-run-bar">
+      <label class="field crawl-number">
+        <span>TopK</span>
+        <input v-model.number="k" type="number" min="1" max="20" />
+      </label>
+      <button class="button primary" :disabled="busy || !cases.length" @click="run">
+        {{ busy ? '评测中…' : '运行评测' }}
+      </button>
+    </div>
+
+    <div v-if="runs.length" class="eval-runs">
+      <div v-for="run in runs.slice(0, 3)" :key="run.id" class="eval-run">
+        <div class="eval-run-head">
+          <strong>Hit@{{ run.k }} {{ Math.round(run.hitRate * 100) }}%</strong>
+          <span class="muted small">{{ run.hitAtK }}/{{ run.total }} · {{ new Date(run.createdAt).toLocaleString() }}</span>
+        </div>
+        <div class="eval-details">
+          <span v-for="item in run.detail" :key="item.caseId" class="badge" :class="{ ok: item.hit }">
+            {{ item.hit ? '✓' : '✗' }} {{ item.question.slice(0, 22) }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </section>
+</template>

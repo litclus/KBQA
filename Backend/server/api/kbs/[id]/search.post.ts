@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
   if (!kbId) throw new Error('missing kb id')
   const kb = await requireKbRole(user, kbId, ['owner', 'editor', 'viewer'])
   const input = parseInput(inputSchema, await readBody(event))
-  const cacheEnabled = env('CACHE_ENABLED', 'true') !== 'false'
+  const cacheEnabled = kb.settings?.cacheEnabled ?? env('CACHE_ENABLED', 'true') !== 'false'
   const cacheKey = cacheEnabled
     ? `kbqa:search:${kb.id}:${await getKbVersion(kb.id)}:${createHash('sha1')
         .update(input.query.trim().toLowerCase())
@@ -35,7 +35,12 @@ export default defineEventHandler(async (event) => {
   const started = performance.now()
   const vector = await embedQuery(input.query)
   const candidates = await searchKb(kb, input.query, vector)
-  const hits = await rerank(input.query, candidates)
+  const hits = await rerank(
+    input.query,
+    candidates,
+    kb.settings?.rerankEnabled,
+    kb.settings?.topK
+  )
   const payload = {
     query: input.query,
     elapsedMs: Math.round(performance.now() - started),

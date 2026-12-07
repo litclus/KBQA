@@ -93,7 +93,7 @@ export default defineEventHandler(async (event) => {
       .map((message) => `${message.role === 'user' ? '用户' : '助手'}：${message.content}`)
       .join('\n')
 
-    const cacheEnabled = env('CACHE_ENABLED', 'true') !== 'false'
+    const cacheEnabled = kb.settings?.cacheEnabled ?? env('CACHE_ENABLED', 'true') !== 'false'
     const cacheKey =
       cacheEnabled && !history
         ? `kbqa:answer:${kb.id}:${await getKbVersion(kb.id)}:${createHash('sha1')
@@ -123,7 +123,12 @@ export default defineEventHandler(async (event) => {
 
     const vector = await embedQuery(input.message)
     const candidates = await searchKb(kb, input.message, vector)
-    const hits = await rerank(input.message, candidates)
+    const hits = await rerank(
+      input.message,
+      candidates,
+      kb.settings?.rerankEnabled,
+      kb.settings?.topK
+    )
     const sources: Source[] = hits.map((hit) => ({
       chunkId: hit.chunkId,
       documentId: hit.documentId,

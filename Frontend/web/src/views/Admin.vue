@@ -7,6 +7,11 @@ import CrawlConsole from '../components/CrawlConsole.vue'
 import DocumentList from '../components/DocumentList.vue'
 import SearchDebug from '../components/SearchDebug.vue'
 import SystemStatus from '../components/SystemStatus.vue'
+import KbSettings from '../components/KbSettings.vue'
+import KbMembers from '../components/KbMembers.vue'
+import ApiKeys from '../components/ApiKeys.vue'
+import EvalPanel from '../components/EvalPanel.vue'
+import AuditLog from '../components/AuditLog.vue'
 
 const auth = useAuthStore()
 const kbs = ref<Kb[]>([])
@@ -161,11 +166,21 @@ onMounted(load)
 
         <SystemStatus />
 
+        <KbSettings :kbs="kbs" />
+
+        <KbMembers :kbs="kbs" />
+
+        <ApiKeys :kbs="kbs" />
+
         <SearchDebug :kbs="kbs" />
 
         <CrawlConsole :kbs="kbs" />
 
         <DocumentList :kbs="kbs" />
+
+        <EvalPanel :kbs="kbs" />
+
+        <AuditLog />
 
         <section class="card">
           <div class="card-head">

@@ -162,16 +162,39 @@ export async function revokeSession(event: H3Event): Promise<void> {
 }
 
 export async function getUserFromEvent(event: H3Event): Promise<UserRow | null> {
-  const bearer = getHeader(event, 'authorization')
-  const token =
-    (bearer?.startsWith('Bearer ') ? bearer.slice(7) : null) ?? getCookie(event, ACCESS_COOKIE) ?? null
+  const bearerHeader = getHeader(event, 'authorization')
+  const bearer = bearerHeader?.startsWith('Bearer ') ? bearerHeader.slice(7) : null
+  const token = bearer ?? getCookie(event, ACCESS_COOKIE) ?? null
   if (!token) return null
 
   const payload = await verifyAccessToken(token)
-  if (!payload) return null
+  if (payload) {
+    const result = await appPool.query<UserRow>(`SELECT * FROM users WHERE id = $1`, [payload.sub])
+    return result.rows[0] ?? null
+  }
 
-  const result = await appPool.query<UserRow>(`SELECT * FROM users WHERE id = $1`, [payload.sub])
-  return result.rows[0] ?? null
+  // API keys are accepted only via Authorization: Bearer, never via cookies.
+  if (bearer) {
+    const result = await appPool.query<UserRow>(
+      `SELECT u.*
+         FROM api_keys k
+         JOIN users u ON u.id = k.user_id
+        WHERE k.key_hash = $1
+          AND k.revoked_at IS NULL
+          AND (k.expires_at IS NULL OR k.expires_at > now())
+        LIMIT 1`,
+      [hashToken(bearer)]
+    )
+    const user = result.rows[0]
+    if (user) {
+      await appPool
+        .query(`UPDATE api_keys SET last_used_at = now() WHERE key_hash = $1`, [hashToken(bearer)])
+        .catch(() => undefined)
+      return user
+    }
+  }
+
+  return null
 }
 
 export async function requireUser(event: H3Event): Promise<UserRow> {

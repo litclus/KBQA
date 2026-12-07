@@ -50,7 +50,7 @@ function vectorLiteral(vector: number[]): string {
 }
 
 export async function searchKb(kb: Kb, query: string, vector: number[]): Promise<SearchHit[]> {
-  const cacheEnabled = env('CACHE_ENABLED', 'true') !== 'false'
+  const cacheEnabled = kb.settings?.cacheEnabled ?? env('CACHE_ENABLED', 'true') !== 'false'
   const cacheKey = cacheEnabled
     ? `kbqa:retrieval:${kb.id}:${await getKbVersion(kb.id)}:${createHash('sha1')
         .update(query.trim().toLowerCase())
@@ -61,7 +61,7 @@ export async function searchKb(kb: Kb, query: string, vector: number[]): Promise
     if (cached) return cached
   }
 
-  const candidateLimit = intEnv('RETRIEVAL_CANDIDATES', 50)
+  const candidateLimit = kb.settings?.candidateLimit ?? intEnv('RETRIEVAL_CANDIDATES', 50)
   const result = await withKb({ schemaName: kb.schemaName, roleName: kb.roleName }, async (client) => {
     try {
       return await client.query<SearchRow>(
@@ -88,7 +88,12 @@ export async function searchKb(kb: Kb, query: string, vector: number[]): Promise
            JOIN sections s ON s.id = c.section_id
           ORDER BY score DESC
           LIMIT $4`,
-        [vectorLiteral(vector), query, candidateLimit, intEnv('RETRIEVAL_TOP_K', 30)]
+        [
+          vectorLiteral(vector),
+          query,
+          candidateLimit,
+          kb.settings?.topK ?? intEnv('RETRIEVAL_TOP_K', 30)
+        ]
       )
     } catch (error) {
       // pg_search syntax/normalizer edge cases should not take the whole
@@ -126,9 +131,14 @@ export async function searchKb(kb: Kb, query: string, vector: number[]): Promise
   return hits
 }
 
-export async function rerank(query: string, hits: SearchHit[]): Promise<SearchHit[]> {
+export async function rerank(
+  query: string,
+  hits: SearchHit[],
+  enabled = env('RERANK_ENABLED', 'true') !== 'false',
+  topN = intEnv('RERANK_TOP_N', 6)
+): Promise<SearchHit[]> {
   if (hits.length === 0) return hits
-  if (env('RERANK_ENABLED', 'true') === 'false') return hits.slice(0, intEnv('RERANK_TOP_N', 6))
+  if (!enabled) return hits.slice(0, topN)
 
   const base = env('RERANK_BASE_URL', 'http://localhost:8000/v1').replace(/\/$/, '')
   const model = env('RERANK_MODEL', 'Qwen3-Reranker-0.6B')
@@ -152,12 +162,12 @@ export async function rerank(query: string, hits: SearchHit[]): Promise<SearchHi
       .map((item) => ({ hit: hits[item.index], score: item.relevance_score }))
       .filter((item): item is { hit: SearchHit; score: number } => Boolean(item.hit))
       .sort((a, b) => b.score - a.score)
-      .slice(0, intEnv('RERANK_TOP_N', 6))
+      .slice(0, topN)
       .map((item) => ({ ...item.hit, score: item.score }))
     return ranked
   } catch (error) {
     console.warn('[rag] rerank failed, using RRF order:', error instanceof Error ? error.message : error)
-    return hits.slice(0, intEnv('RERANK_TOP_N', 6))
+    return hits.slice(0, topN)
   }
 }
 

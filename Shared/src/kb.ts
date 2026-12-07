@@ -6,6 +6,15 @@ export type KbRole = z.infer<typeof kbRoleSchema>
 export const kbStatusSchema = z.enum(['active', 'deleting', 'deleted'])
 export type KbStatus = z.infer<typeof kbStatusSchema>
 
+export const kbSettingsSchema = z.object({
+  rerankEnabled: z.boolean().optional(),
+  cacheEnabled: z.boolean().optional(),
+  analysisEnabled: z.boolean().optional(),
+  topK: z.number().int().min(1).max(30).optional(),
+  candidateLimit: z.number().int().min(10).max(100).optional()
+})
+export type KbSettings = z.infer<typeof kbSettingsSchema>
+
 export const kbSchema = z.object({
   id: z.string().uuid(),
   slug: z.string(),
@@ -15,6 +24,7 @@ export const kbSchema = z.object({
   roleName: z.string(),
   status: kbStatusSchema,
   role: kbRoleSchema.optional(),
+  settings: kbSettingsSchema.optional(),
   createdAt: z.string(),
   updatedAt: z.string()
 })

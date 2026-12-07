@@ -28,6 +28,7 @@ interface IngestPage {
   metadata: Record<string, unknown>
   schema_name: string
   role_name: string
+  settings: { analysisEnabled?: boolean } | null
 }
 
 const ANALYSIS_ENABLED = env('ANALYSIS_ENABLED', 'true') !== 'false'
@@ -54,7 +55,7 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T, index: nu
 
 async function loadPage(pageId: string): Promise<IngestPage> {
   const result = await pool.query<IngestPage>(
-    `SELECT p.*, k.schema_name, k.role_name
+    `SELECT p.*, k.schema_name, k.role_name, k.settings
        FROM crawl_pages p
        JOIN kbs k ON k.id = p.kb_id
       WHERE p.id = $1`,
@@ -144,8 +145,9 @@ async function processPage(page: IngestPage): Promise<void> {
     return
   }
 
+  const analysisEnabled = page.settings?.analysisEnabled ?? ANALYSIS_ENABLED
   const analyses = await mapLimit(sections, intEnv('ANALYSIS_CONCURRENCY', 2), async (item) => {
-    if (!ANALYSIS_ENABLED) {
+    if (!analysisEnabled) {
       return {
         summary: '',
         keywords: [],
@@ -256,7 +258,7 @@ async function processPage(page: IngestPage): Promise<void> {
           analysis.questions,
           analysis.sectionType,
           sectionHash,
-          ANALYSIS_ENABLED ? 'done' : 'disabled',
+          analysisEnabled ? 'done' : 'disabled',
           ANALYSIS_MODEL || null,
           PROMPT_VERSION,
           JSON.stringify({ answerable: analysis.answerable, verified: analysis.verified })

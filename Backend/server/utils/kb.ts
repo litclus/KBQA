@@ -19,6 +19,7 @@ interface KbRow {
   schema_name: string
   role_name: string
   status: 'active' | 'deleting' | 'deleted'
+  settings: Record<string, unknown> | null
   created_at: Date
   updated_at: Date
   member_role?: KbRole
@@ -34,6 +35,7 @@ function mapKb(row: KbRow): Kb {
     roleName: row.role_name,
     status: row.status,
     role: row.member_role,
+    settings: (row.settings ?? {}) as Kb['settings'],
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString()
   }
