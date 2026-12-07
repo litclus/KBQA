@@ -10,7 +10,9 @@ IMAGES=()
 for image in \
   kbqa/node-playwright:local \
   kbqa/models:cpu \
-  kbqa/app:local; do
+  kbqa/app:local \
+  kbqa/worker:local \
+  kbqa/parser:local; do
   if docker image inspect "$image" >/dev/null 2>&1; then
     IMAGES+=("$image")
   fi

@@ -35,7 +35,10 @@ KBQA/
 - 基础镜像：
   - `kbqa/models:cpu`：Python + Qwen3 Embedding/Reranker，ModelScope 构建时下载模型。
   - `kbqa/node-playwright:local`：Node 22 + pnpm + Chromium（Docker Hub + npmmirror 下载浏览器）。
-- 应用镜像：`kbqa/app:local` 包含 API、WS、ingest、pdfplumber 和 Vue dist；同一镜像用不同 command 起 app / parser / worker / mcp。
+- 应用镜像：
+  - `kbqa/app:local`：API + WS + ingest + Vue dist，不含 Chromium / Python。
+  - `kbqa/worker:local`：Playwright + Chromium 爬虫。
+  - `kbqa/parser:local`：pdfplumber + pypdf。
 - Phase 2：爬取配方 API、Playwright Worker、Redis Streams、WS 实时截图/登录/验证码回传、文档发现与勾选、孤儿角色对账、内部 MCP。
 - Phase 3：HTML/PDF/DOCX 章节树、pdfplumber 表格、LLM 内容分析、章节切块、Qwen3 embedding、pgvector + BM25 + RRF + rerank、对话 SSE、文档列表。
 - Nginx 统一入口：`/` 与 `/api` → app，`/ws` → app 的 WS 进程。
@@ -103,11 +106,12 @@ Nginx 反代：`/` 和 `/api` → API，`/ws` → WS 网关。
 |---|---|---|
 | `kbqa/node-playwright:local` | Node 22 + pnpm + Chromium | 应用镜像的基座 |
 | `kbqa/models:cpu` | Python + torch CPU + Qwen3 双模型 | 构建时下载模型，镜像较大 |
-| `kbqa/app:local` | API + WS + ingest + parser + Vue dist | 同一镜像，app/parser/worker/mcp 不同 command |
+| `kbqa/app:local` | API + WS + ingest + Vue dist | 不含 Chromium / Python |
+| `kbqa/worker:local` | Playwright + Chromium | 爬虫 Worker |
+| `kbqa/parser:local` | pdfplumber + pypdf | PDF 解析 |
 | `paradedb` + `redis` | 官方镜像 | 数据库与队列 |
 
-parser 已并入 `kbqa/app:local`，单独容器启动
-`/opt/parser-venv/bin/uvicorn app:app --app-dir /app/Services/parser --port 8001`。
+容器名固定为 `kbqa-app`、`kbqa-worker`、`kbqa-parser`、`kbqa-mcp`、`kbqa-nginx`、`kbqa-models`、`kbqa-postgres`、`kbqa-redis`，不再带 `-1`。
 
 应用镜像：
 

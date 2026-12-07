@@ -3,33 +3,36 @@ name: kbqa
 include:
   - compose.infra.yml
 
-x-app: &app
-  image: kbqa/app:local
-  build:
-    context: ..
-    dockerfile: docker/app.Dockerfile
+x-env: &app-env
+  NODE_ENV: production
+  AUTO_MIGRATE: "true"
+  COOKIE_SECURE: "${COOKIE_SECURE:-false}"
+  NITRO_PORT: "3000"
+  WS_PORT: "3001"
+  DATABASE_URL: postgres://kbqa:kbqa@postgres:5432/kbqa
+  APP_DATABASE_URL: postgres://kbqa_app:kbqa_app@postgres:5432/kbqa
+  REDIS_URL: redis://redis:6379
+  EMBEDDING_BASE_URL: http://models:8000/v1
+  RERANK_BASE_URL: http://models:8000/v1
+  PARSER_URL: http://parser:8001
+  ARTIFACTS_DIR: /data/artifacts
+
+x-shared: &shared
   env_file:
     - ../.env
-  environment: &app-env
-    NODE_ENV: production
-    AUTO_MIGRATE: "true"
-    COOKIE_SECURE: "${COOKIE_SECURE:-false}"
-    NITRO_PORT: "3000"
-    WS_PORT: "3001"
-    DATABASE_URL: postgres://kbqa:kbqa@postgres:5432/kbqa
-    APP_DATABASE_URL: postgres://kbqa_app:kbqa_app@postgres:5432/kbqa
-    REDIS_URL: redis://redis:6379
-    EMBEDDING_BASE_URL: http://models:8000/v1
-    RERANK_BASE_URL: http://models:8000/v1
-    PARSER_URL: http://parser:8001
-    ARTIFACTS_DIR: /data/artifacts
+  environment: *app-env
   volumes:
     - artifacts:/data/artifacts
 
 services:
-  # api + ws + ingest share this one container and image.
+  # api + ws + ingest (no Chromium, no Python)
   app:
-    <<: *app
+    <<: *shared
+    container_name: kbqa-app
+    image: kbqa/app:local
+    build:
+      context: ..
+      dockerfile: docker/app.Dockerfile
     ports:
       - "3000:3000"
       - "3001:3001"
@@ -53,35 +56,14 @@ services:
       retries: 20
       start_period: 45s
 
-  parser:
-    <<: *app
-    command:
-      [
-        "/opt/parser-venv/bin/uvicorn",
-        "app:app",
-        "--app-dir",
-        "/app/Services/parser",
-        "--host",
-        "0.0.0.0",
-        "--port",
-        "8001"
-      ]
-    ports:
-      - "8001:8001"
-    mem_limit: 1536m
-    healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "/opt/parser-venv/bin/python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8001/healthz')\""
-        ]
-      interval: 10s
-      timeout: 5s
-      retries: 20
-      start_period: 20s
-
+  # Playwright crawler only.
   worker:
-    <<: *app
+    <<: *shared
+    container_name: kbqa-worker
+    image: kbqa/worker:local
+    build:
+      context: ..
+      dockerfile: docker/worker.Dockerfile
     command: ["pnpm", "--filter", "@kbqa/crawler", "start"]
     depends_on:
       postgres:
@@ -93,8 +75,32 @@ services:
       app:
         condition: service_healthy
 
+  # PDF layout parser only.
+  parser:
+    container_name: kbqa-parser
+    image: kbqa/parser:local
+    build:
+      context: ../Services/parser
+      dockerfile: Dockerfile
+    ports:
+      - "8001:8001"
+    mem_limit: 1536m
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8001/healthz')\""
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    restart: unless-stopped
+
   mcp:
-    <<: *app
+    <<: *shared
+    container_name: kbqa-mcp
+    image: kbqa/app:local
     command: ["pnpm", "--filter", "@kbqa/mcp", "start"]
     ports:
       - "127.0.0.1:3002:3002"
@@ -103,6 +109,7 @@ services:
         condition: service_healthy
 
   nginx:
+    container_name: kbqa-nginx
     image: nginx:1.27-alpine
     ports:
       - "8080:80"

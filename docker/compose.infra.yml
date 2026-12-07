@@ -2,6 +2,7 @@ name: kbqa
 
 services:
   postgres:
+    container_name: kbqa-postgres
     image: paradedb/paradedb:latest-pg17
     environment:
       POSTGRES_USER: kbqa
@@ -21,6 +22,7 @@ services:
     restart: unless-stopped
 
   redis:
+    container_name: kbqa-redis
     image: redis:7.4-alpine
     command:
       [
@@ -44,6 +46,7 @@ services:
     restart: unless-stopped
 
   models:
+    container_name: kbqa-models
     build:
       context: ../Services/models
       dockerfile: Dockerfile

@@ -1,19 +1,12 @@
-# Shared application image:
-#   app     -> api + ws + ingest (docker/app-entrypoint.mjs)
-#   worker  -> pnpm --filter @kbqa/crawler start
-#   mcp     -> pnpm --filter @kbqa/mcp start
-#   parser  -> /opt/parser-venv/bin/uvicorn app:app (pdfplumber)
-#
-# The Vue build is copied into Backend/public so the app container also serves
-# the SPA. Chromium and the Python PDF parser are baked in so parser/worker can
-# run as separate containers from this one image.
-ARG NODE_BASE=kbqa/node-playwright:local
-
-FROM ${NODE_BASE} AS build
+# API + WS + ingest image. It does NOT contain Chromium or the Python parser:
+# those live in kbqa/worker and kbqa/parser images.
+FROM node:22-bookworm-slim AS build
 
 ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH \
     NPM_CONFIG_REGISTRY=https://registry.npmmirror.com
+
+RUN corepack enable && corepack prepare pnpm@10.34.7 --activate
 
 WORKDIR /app
 
@@ -25,7 +18,7 @@ COPY Crawler/worker/package.json Crawler/worker/package.json
 COPY Crawler/ws/package.json Crawler/ws/package.json
 COPY Crawler/mcp/package.json Crawler/mcp/package.json
 
-RUN pnpm install --no-frozen-lockfile
+RUN PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pnpm install --no-frozen-lockfile
 
 COPY Shared Shared
 COPY Backend Backend
@@ -37,31 +30,22 @@ RUN pnpm --filter @kbqa/web build \
     && cp -r Frontend/web/dist/. Backend/public/ \
     && pnpm --filter @kbqa/backend build
 
-FROM ${NODE_BASE} AS runtime
+FROM node:22-bookworm-slim AS runtime
 
 ENV NODE_ENV=production \
     NITRO_HOST=0.0.0.0 \
     NITRO_PORT=3000 \
+    WS_PORT=3001 \
     PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 \
     NPM_CONFIG_REGISTRY=https://registry.npmmirror.com
+
+RUN corepack enable && corepack prepare pnpm@10.34.7 --activate
 
 WORKDIR /app
 
 COPY --from=build /app /app
 COPY docker/app-entrypoint.mjs /app/docker/app-entrypoint.mjs
-COPY Services/parser /app/Services/parser
 
-RUN if [ -f /etc/apt/sources.list.d/debian.sources ]; then \
-      sed -i 's|deb.debian.org|mirrors.aliyun.com|g' /etc/apt/sources.list.d/debian.sources; \
-    fi \
-    && apt-get update \
-    && apt-get install -y --no-install-recommends python3 python3-venv \
-    && python3 -m venv /opt/parser-venv \
-    && /opt/parser-venv/bin/pip install --no-cache-dir \
-       --index-url https://pypi.tuna.tsinghua.edu.cn/simple \
-       -r /app/Services/parser/requirements.txt \
-    && rm -rf /var/lib/apt/lists/*
-
-EXPOSE 3000 3001 8001
+EXPOSE 3000 3001
 
 CMD ["node", "docker/app-entrypoint.mjs"]

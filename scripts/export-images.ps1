@@ -9,7 +9,9 @@ Set-Location $root
 $images = @(
   'kbqa/node-playwright:local',
   'kbqa/models:cpu',
-  'kbqa/app:local'
+  'kbqa/app:local',
+  'kbqa/worker:local',
+  'kbqa/parser:local'
 ) | Where-Object {
   docker image inspect $_ 2>$null | Out-Null
   $LASTEXITCODE -eq 0

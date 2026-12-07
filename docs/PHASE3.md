@@ -17,23 +17,24 @@ Phase 3 打通：
 
 ## 容器与镜像
 
-`kbqa/app:local` 现在同时包含：
+镜像拆分：
 
-- Node API / WS / ingest
-- Playwright Chromium
-- Python 3.11 + pdfplumber + pypdf（`/opt/parser-venv`）
-- Vue 静态产物
-
-同一镜像的不同容器：
-
-| 容器 | 命令 |
+| 镜像 | 内容 |
 |---|---|
-| `kbqa-app-1` | `node docker/app-entrypoint.mjs`（api + ws + ingest） |
-| `kbqa-parser-1` | `/opt/parser-venv/bin/uvicorn app:app --app-dir /app/Services/parser --port 8001` |
-| `kbqa-worker-1` | `pnpm --filter @kbqa/crawler start`（Chromium） |
-| `kbqa-mcp-1` | `pnpm --filter @kbqa/mcp start` |
+| `kbqa/app:local` | Node API + WS + ingest + Vue dist |
+| `kbqa/worker:local` | Playwright + Chromium 爬虫 |
+| `kbqa/parser:local` | Python + pdfplumber + pypdf |
+| `kbqa/models:cpu` | torch + Qwen3 Embedding/Reranker |
 
-`kbqa/models:cpu` 单独保留（torch + 双模型）。
+容器：
+
+| 容器 | 镜像 | 作用 |
+|---|---|---|
+| `kbqa-app` | `kbqa/app:local` | api + ws + ingest |
+| `kbqa-worker` | `kbqa/worker:local` | Playwright 爬虫 |
+| `kbqa-parser` | `kbqa/parser:local` | PDF 解析 |
+| `kbqa-mcp` | `kbqa/app:local` | 内部 MCP |
+| `kbqa-nginx` | `nginx:1.27-alpine` | 统一入口 |
 
 ## 章节解析
 
@@ -88,7 +89,7 @@ Phase 3 打通：
 5. `POST /api/kbs/:id/chat` 返回 9 条 SSE 事件：meta、sources、token、done；约 18s。
 6. 会话写入 `chat_sessions` / `chat_messages`，来源 JSON 保存。
 7. parser 与 app 使用同一个 `kbqa/app:local` 镜像，parser `/healthz` 通过。
-8. `docker compose config` 通过；所有服务在 `kbqa` Compose 项目下。
+8. `docker compose config` 通过；所有服务在 `kbqa` Compose 项目下，容器名固定，不带 `-1`。
 
 ## 已知限制
 
