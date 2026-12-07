@@ -21,7 +21,7 @@ Phase 1 只做“能安装、能构建、能启动、能验证”的基座，不
 |---|---|---|
 | `kbqa/node-playwright:local` | Node 22.23 + pnpm + Chromium 136 | 已验证 Chromium 启动 |
 | `kbqa/parser:local` | Python 3.11 + pdfplumber + pypdf | `/healthz` 通过 |
-| `kbqa/models:cpu` | Qwen3-Embedding-0.6B + Qwen3-Reranker-0.6B | 构建中/待验证 |
+| `kbqa/models:cpu` | Qwen3-Embedding-0.6B + Qwen3-Reranker-0.6B | 已加载并验证 embedding/rerank |
 | `kbqa/app:local` | API + WS + MCP + Worker + Vue dist | SPA 与 `/api/health` 通过 |
 | `paradedb/paradedb:latest-pg17` | pgvector + pg_search | 扩展已创建 |
 | `redis:7.4-alpine` | 队列与缓存 | 健康 |
@@ -47,6 +47,20 @@ Phase 1 只做“能安装、能构建、能启动、能验证”的基座，不
 6. `kbqa/app:local` 容器：`/api/health` 返回 db/redis ok，`/` 返回 Vue SPA HTML
 7. `kbqa/app:local` 内 Playwright：启动 Chromium 并读取测试页面，返回 `playwright-ok`
 8. `kbqa/parser:local`：`/healthz` 返回 `{"ok":true}`
+9. `kbqa/models:cpu`：`/healthz` 显示 embedding 已加载；中文 query 返回 **1024 维**，耗时 **1.25s**；rerank 对相关文档打分 0.817、不相关 0.026，耗时 **4.31s**（CPU）
+
+模型验证命令参考：
+
+```bash
+docker run -d --name kbqa-models-smoke -p 18000:8000 kbqa/models:cpu
+curl http://localhost:18000/healthz
+curl -X POST http://localhost:18000/v1/embeddings \
+  -H 'content-type: application/json' \
+  -d '{"input":"知识库问答测试","input_type":"query"}'
+curl -X POST http://localhost:18000/v1/rerank \
+  -H 'content-type: application/json' \
+  -d '{"query":"Redis 消费者组","documents":["Redis Streams 使用消费者组处理消息","今天天气很好"]}'
+```
 
 ## 本机注意事项
 
