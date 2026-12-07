@@ -2,7 +2,7 @@
 
 面向网站/文档的知识库问答系统。目标形态是：自动爬取网站与文档，按章节构建知识库，pgvector + BM25 混合召回，Qwen3 重排，前端对话 + 后台管理。
 
-当前已完成 **Phase 1–13**，覆盖爬取、章节解析、混合检索、对话、异步评测、跨库检索、运维加固和 UI E2E。
+当前已完成 **Phase 1–14**，覆盖爬取、章节解析、混合检索、对话、异步评测、跨库检索、运维加固，以及 React 聊天前端与独立管理后台。
 
 ## 目录
 
@@ -12,7 +12,8 @@ KBQA/
     migrations/            public schema 迁移
     server/api/            REST 路由
     server/utils/          DB / Redis / 认证 / KB schema 生命周期
-  Frontend/web/            Vue 3 + Vite + Pinia（/chat 与 /admin 单应用）
+  Frontend/web/            React + Rspack 聊天前端（Markdown、引用、会话侧栏）
+  Frontend/admin/          React + Vite 独立管理后台（嵌套路由 + 固定侧栏）
   Shared/                  @kbqa/shared：Zod schema 与公共类型
   Crawler/
     worker/                Playwright Worker（Phase 2 接入）
@@ -26,17 +27,24 @@ KBQA/
   scripts/                 镜像构建 / 导出脚本
 ```
 
+## 前端
+
+- `Frontend/web`：React 18 + Rspack，路径 `/`、`/login`。完整聊天 UI：Markdown、代码高亮、公式、Mermaid、引用、会话侧栏、深浅主题。
+- `Frontend/admin`：React 18 + Vite，路径 `/admin/*`。独立后台，嵌套路由与固定侧栏。
+- 聊天通过 `/api/anthropic/v1/messages` 适配层接入 KBQA 检索问答；管理端直接调用 `/api/*`。
+- 两个前端都使用同源 HttpOnly Cookie 登录，不再使用 API Key 作为登录态。
+
 ## 当前已完成
 
 - pnpm monorepo、`@kbqa/shared` 类型与 Zod 契约。
 - Nuxt API：注册/登录/图形验证码、JWT + 刷新令牌、健康检查。
 - 知识库：每个 KB 独立 schema + NOLOGIN owner 角色；运行时 `kbqa_app` 通过 `SET LOCAL ROLE` 访问；删除时 schema/角色/成员关系一起清理。
-- 前端：登录/注册（含图形验证码）、知识库列表、管理端知识库增删。
+- 前端：React 聊天（Markdown、代码高亮、引用、会话侧栏）与独立 React 管理后台（嵌套路由 + 侧栏），同源 Cookie 登录。
 - 基础镜像：
   - `kbqa/models:cpu`：Python + Qwen3 Embedding/Reranker，ModelScope 构建时下载模型。
   - `kbqa/node-playwright:local`：Node 22 + pnpm + Chromium（Docker Hub + npmmirror 下载浏览器）。
 - 应用镜像：
-  - `kbqa/app:local`：API + WS + ingest + 内部 MCP + Vue dist，不含 Chromium / Python。
+  - `kbqa/app:local`：API + WS + ingest + 内部 MCP + React chat/admin dist，不含 Chromium / Python。
   - `kbqa/worker:local`：Playwright + Chromium 爬虫。
   - `kbqa/parser:local`：pdfplumber + pypdf。
 - Phase 2：爬取配方 API、Playwright Worker、Redis Streams、WS 实时截图/登录/验证码回传、文档发现与勾选、孤儿角色对账、内部 MCP。
@@ -51,6 +59,7 @@ KBQA/
 - Phase 11：数据库备份恢复、迁移回滚文件、密钥轮换脚本、容器资源限制、Nginx 安全头、运维手册。
 - Phase 12：全局 Toast、API Key scope 选择、回答语言、告警渠道格式、Playwright UI E2E、SPA 路由修复。
 - Phase 13：跨知识库检索 API 与前端开关、登录/注册/聊天/管理端路由懒加载。
+- Phase 14：前端切换为 React chat-demo 架构；独立 `/admin` React 后台；Anthropic 兼容流式适配层；Cookie 登录与 KB 选择。
 - Nginx 统一入口：`/` 与 `/api` → app，`/ws` → app 的 WS 进程。
 - compose：ParadeDB（pgvector + pg_search）、Redis、models、app、parser、worker、nginx。
 
@@ -73,14 +82,18 @@ docker compose --env-file .env -f docker/compose.yml up -d --build
 
 打开 http://localhost。第一个注册账号会成为管理员。
 
-本机热更新开发时，可只起基础设施，再在宿主机跑 `pnpm dev:api` / `pnpm dev:web`：
+本机热更新开发时，可只起基础设施，再在宿主机跑 `pnpm dev:api` / `pnpm dev:web` / `pnpm dev:admin`：
 
 ```bash
 docker compose --env-file .env -f docker/compose.yml up -d postgres redis models
 pnpm migrate
 pnpm dev:api
 pnpm dev:web
+pnpm dev:admin
 ```
+
+- 聊天前端：`http://localhost:8090`
+- 管理后台：`http://localhost:5174/admin/`
 
 ### 只起数据库/Redis
 
@@ -116,7 +129,7 @@ Nginx 反代：`/` 和 `/api` → API，`/ws` → WS 网关。
 |---|---|---|
 | `kbqa/node-playwright:local` | Node 22 + pnpm + Chromium | 应用镜像的基座 |
 | `kbqa/models:cpu` | Python + torch CPU + Qwen3 双模型 | 构建时下载模型，镜像较大 |
-| `kbqa/app:local` | API + WS + ingest + 内部 MCP + Vue dist | 不含 Chromium / Python |
+| `kbqa/app:local` | API + WS + ingest + 内部 MCP + React chat/admin dist | 不含 Chromium / Python |
 | `kbqa/worker:local` | Playwright + Chromium | 爬虫 Worker |
 | `kbqa/parser:local` | pdfplumber + pypdf | PDF 解析 |
 | `paradedb` + `redis` | 官方镜像 | 数据库与队列 |
@@ -168,14 +181,14 @@ Nginx 反代：`/` 和 `/api` → API，`/ws` → WS 网关。
 
 ## 后续路线
 
-Phase 1–13 已完成，没有强制阶段。后续按需维护，可优先考虑：
+Phase 1–14 已完成，没有强制阶段。后续按需维护，可优先考虑：
 
 - SSO / OIDC 登录
 - 扫描版 PDF OCR
 - 跨知识库对话（不仅是检索）
 - 前端更细粒度的组件级懒加载与移动端适配
 
-Phase 2–13 详细范围与验证见 `docs/PHASE2.md` … `docs/PHASE13.md`，运维流程见 [docs/OPERATIONS.md](docs/OPERATIONS.md)。
+Phase 2–14 详细范围与验证见 `docs/PHASE2.md` … `docs/PHASE14.md`，运维流程见 [docs/OPERATIONS.md](docs/OPERATIONS.md)。
 
 ## 许可
 

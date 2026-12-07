@@ -14,6 +14,7 @@ COPY package.json pnpm-workspace.yaml tsconfig.base.json .npmrc ./
 COPY Shared/package.json Shared/package.json
 COPY Backend/package.json Backend/package.json
 COPY Frontend/web/package.json Frontend/web/package.json
+COPY Frontend/admin/package.json Frontend/admin/package.json
 COPY Crawler/worker/package.json Crawler/worker/package.json
 COPY Crawler/ws/package.json Crawler/ws/package.json
 COPY Crawler/mcp/package.json Crawler/mcp/package.json
@@ -23,11 +24,14 @@ RUN PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pnpm install --no-frozen-lockfile
 COPY Shared Shared
 COPY Backend Backend
 COPY Frontend/web Frontend/web
+COPY Frontend/admin Frontend/admin
 COPY Crawler Crawler
 
 RUN pnpm --filter @kbqa/web build \
-    && mkdir -p Backend/public \
+    && pnpm --filter @kbqa/admin build \
+    && mkdir -p Backend/public/admin \
     && cp -r Frontend/web/dist/. Backend/public/ \
+    && cp -r Frontend/admin/dist/. Backend/public/admin/ \
     && pnpm --filter @kbqa/backend build
 
 FROM node:22-bookworm-slim AS runtime

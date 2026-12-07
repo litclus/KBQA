@@ -2,8 +2,8 @@
 import { chromium } from 'playwright'
 
 const BASE = (process.env.UI_BASE_URL || 'http://nginx').replace(/\/$/, '')
-const USERNAME = process.env.E2E_USERNAME || 'smoke121250'
-const PASSWORD = process.env.E2E_PASSWORD || 'Test12345!'
+const USERNAME = process.env.E2E_USERNAME || 'litclus'
+const PASSWORD = process.env.E2E_PASSWORD || 'litclus'
 const SHOT_DIR = process.env.UI_SCREENSHOT_DIR || '/tmp'
 
 let failures = 0
@@ -24,36 +24,42 @@ async function main() {
   const browser = await chromium.launch({ headless: true })
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
   page.on('dialog', (dialog) => void dialog.accept())
+  const pageErrors = []
+  page.on('pageerror', (error) => pageErrors.push(error.message))
 
   try {
     await page.goto(`${BASE}/login`, { waitUntil: 'networkidle' })
-    check('login page', await page.locator('h1', { hasText: 'KBQA' }).isVisible())
-
+    check('login page', await page.getByText('KBQA').first().isVisible())
     await page.fill('input[autocomplete="username"]', USERNAME)
     await page.fill('input[type="password"]', PASSWORD)
     await page.click('button[type="submit"]')
-    await page.waitForURL('**/chat', { timeout: 20_000 })
-    check('login redirects to chat', page.url().includes('/chat'))
+    await page.waitForSelector('textarea', { timeout: 25_000 })
+    check('chat composer', await page.locator('textarea').first().isVisible())
+    check('kb selector', await page.getByText('知识库').first().isVisible())
+    check('admin link', await page.getByText('管理后台').first().isVisible())
 
-    await page.goto(`${BASE}/admin`, { waitUntil: 'networkidle' })
-    check('admin page', await page.getByText('系统与知识库').isVisible())
-
-    for (const text of ['系统状态', '告警', '指标趋势', '知识库配置', 'API Key']) {
-      check(`card: ${text}`, await page.getByText(text, { exact: false }).first().isVisible())
-    }
-    check('cross-kb search toggle', await page.getByText('跨全部知识库').first().isVisible())
+    await page.goto(`${BASE}/admin/kbs`, { waitUntil: 'networkidle' })
+    await page.waitForSelector('.topbar h1', { timeout: 25_000 })
+    check('admin title', (await page.locator('.topbar h1').textContent())?.includes('知识库'))
+    check('admin sidebar', await page.getByText('系统与告警').first().isVisible())
 
     const name = `UI E2E ${Date.now().toString(36)}`
-    const createCard = page.locator('.card', { hasText: '创建知识库' }).first()
-    await createCard.locator('input[placeholder="例如：产品文档"]').fill(name)
-    await createCard.getByRole('button', { name: '创建', exact: true }).click()
+    await page.locator('input[placeholder="例如：产品文档"]').fill(name)
+    await page.getByRole('button', { name: '创建', exact: true }).click()
     await page.getByText('知识库已创建').waitFor({ timeout: 10_000 })
     check('create kb via UI', true)
 
-    const row = page.locator('.table-row', { hasText: name }).first()
+    const row = page.locator('.row', { hasText: name }).first()
     await row.getByRole('button', { name: '删除', exact: true }).click()
     await page.getByText('知识库已删除').waitFor({ timeout: 10_000 })
     check('delete kb via UI', true)
+
+    await page.goto(`${BASE}/admin/system`, { waitUntil: 'networkidle' })
+    await page.waitForTimeout(1000)
+    check('system status', await page.getByText('系统状态').first().isVisible())
+    check('alerts', await page.getByText('告警').first().isVisible())
+
+    check('no page errors', pageErrors.length === 0, pageErrors.join('; '))
   } catch (error) {
     failures += 1
     console.error('[ui-e2e] fatal:', error instanceof Error ? error.message : error)

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-const BASE = (process.env.E2E_BASE_URL || 'http://localhost').replace(/\/$/, '')
+const BASE = (process.env.E2E_BASE_URL || 'http://127.0.0.1').replace(/\/$/, '')
 const USERNAME = process.env.E2E_USERNAME || 'smoke121250'
 const PASSWORD = process.env.E2E_PASSWORD || 'Test12345!'
 const WITH_EVAL = process.env.E2E_EVAL === '1'

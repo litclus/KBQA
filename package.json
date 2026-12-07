@@ -11,6 +11,7 @@
   "scripts": {
     "dev:api": "pnpm --filter @kbqa/backend dev",
     "dev:web": "pnpm --filter @kbqa/web dev",
+    "dev:admin": "pnpm --filter @kbqa/admin dev",
     "dev:worker": "pnpm --filter @kbqa/crawler dev",
     "dev:ws": "pnpm --filter @kbqa/ws dev",
     "dev:mcp": "pnpm --filter @kbqa/mcp dev",

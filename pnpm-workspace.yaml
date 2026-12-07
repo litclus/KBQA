@@ -2,4 +2,5 @@ packages:
   - Shared
   - Backend
   - Frontend/web
+  - Frontend/admin
   - Crawler/*

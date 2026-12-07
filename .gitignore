@@ -21,7 +21,6 @@ test-results/
 
 # local reference / nested repos
 .AGENTS/
-Frontend/chat-demo/
 
 # editors / OS
 .DS_Store
