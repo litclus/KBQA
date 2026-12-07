@@ -52,9 +52,9 @@ Phase 3 打通：
 - 章节切好后才分析，不参与切块边界。
 - 输出摘要、关键词、实体、问题、章节类型、answerable。
 - JSON schema 校验；关键词/实体必须出现在原文；可选二次校验。
-- 受 `ANALYSIS_ENABLED` / `ANALYSIS_REQUIRED` / `ANALYSIS_VERIFY` 控制。
+- 受 `ANALYSIS_ENABLED` / `ANALYSIS_REQUIRED` / `ANALYSIS_VERIFY` 控制，默认开启。
 - 走 `COMPLETIONS_*`；OpenCode 网关需要 `x-opencode-session`，已通过 `COMPLETIONS_SESSION` 注入。
-- 本机验证时设置 `ANALYSIS_ENABLED=false` 避免外部调用；默认配置为开启。
+- 本机已用真实生成模型验证：首页章节生成摘要、关键词、实体，`analysis_status=done`。
 
 ## 切块与入库
 
@@ -88,12 +88,13 @@ Phase 3 打通：
 4. `POST /api/kbs/:id/search` 返回 6 个候选，Qwen3 rerank 排序正常（首次调用含模型加载约 14s）。
 5. `POST /api/kbs/:id/chat` 返回 9 条 SSE 事件：meta、sources、token、done；约 18s。
 6. 会话写入 `chat_sessions` / `chat_messages`，来源 JSON 保存。
-7. parser 与 app 使用同一个 `kbqa/app:local` 镜像，parser `/healthz` 通过。
-8. `docker compose config` 通过；所有服务在 `kbqa` Compose 项目下，容器名固定，不带 `-1`。
+7. 内容分析默认开启；首页章节生成摘要、关键词、实体，`analysis_status=done`。
+8. parser 独立镜像，`/healthz` 通过；worker 独立镜像并已启动。
+9. `docker compose config` 通过；所有服务在 `kbqa` Compose 项目下，容器名固定，不带 `-1`。
 
 ## 已知限制
 
-- 本机验证时关闭了 LLM 内容分析；默认开启，需有效生成模型配置。
+- 内容分析默认开启，需要有效的生成模型配置；如果模型不可用，`ANALYSIS_REQUIRED=true` 会让该页入库失败，可临时改为 false。
 - 扫描版 PDF 不做 OCR。
 - PPT/旧版 PPT 暂不支持。
 - 章节内容分析逐章节调用，成本与耗时随文档规模增长；后续可加缓存/批量策略。
