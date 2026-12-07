@@ -34,8 +34,6 @@ services:
         "--maxmemory-policy",
         "volatile-lru"
       ]
-    expose:
-      - "6379"
     volumes:
       - redisdata:/data
     healthcheck:
@@ -56,8 +54,6 @@ services:
       MODEL_DTYPE: float32
       TORCH_NUM_THREADS: "2"
       PRELOAD_RERANKER: "0"
-    expose:
-      - "8000"
     mem_limit: 6g
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8000/healthz || exit 1"]

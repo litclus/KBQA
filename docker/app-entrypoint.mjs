@@ -4,6 +4,7 @@ const processes = [
   { name: 'api', command: 'node', args: ['Backend/.output/server/index.mjs'] },
   { name: 'ws', command: 'pnpm', args: ['--filter', '@kbqa/ws', 'start'] },
   { name: 'ingest', command: 'pnpm', args: ['--filter', '@kbqa/crawler', 'ingest'] },
+  { name: 'eval', command: 'pnpm', args: ['--filter', '@kbqa/backend', 'eval'] },
   { name: 'mcp', command: 'pnpm', args: ['--filter', '@kbqa/mcp', 'start'] }
 ]
 

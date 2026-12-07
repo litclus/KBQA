@@ -39,8 +39,6 @@ RUN if [ "$SKIP_MODEL_DOWNLOAD" = "1" ]; then \
       modelscope download --model ${RERANK_MODEL} --local_dir ${MODEL_ROOT}/Qwen3-Reranker-0.6B; \
     fi
 
-EXPOSE 8000
-
 HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=5 \
   CMD curl -fsS http://localhost:8000/healthz || exit 1
 

@@ -2,9 +2,9 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { extname, resolve, sep } from 'node:path'
 import type { CrawlInput, CrawlRecipe, Kb } from '@kbqa/shared'
-import { createError } from 'h3'
 import { adminQuery } from './db'
 import { env } from './env'
+import { apiError } from './http'
 import { getKbForUser } from './kb'
 import { redis } from './redis'
 import type { UserRow } from './auth'
@@ -57,12 +57,18 @@ export function mapJob(row: CrawlJobRow) {
   }
 }
 
-export async function listTargets(kbId: string) {
-  const result = await adminQuery<CrawlTargetRow>(
-    `SELECT * FROM crawl_targets WHERE kb_id = $1 ORDER BY created_at DESC`,
-    [kbId]
-  )
-  return result.rows.map(mapTarget)
+export async function listTargets(kbId: string, limit = 50, offset = 0) {
+  const [result, count] = await Promise.all([
+    adminQuery<CrawlTargetRow>(
+      `SELECT * FROM crawl_targets WHERE kb_id = $1 ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
+      [kbId, limit, offset]
+    ),
+    adminQuery<{ count: string }>(
+      `SELECT count(*)::text AS count FROM crawl_targets WHERE kb_id = $1`,
+      [kbId]
+    )
+  ])
+  return { items: result.rows.map(mapTarget), total: Number(count.rows[0]?.count ?? 0) }
 }
 
 export async function createTarget(
@@ -82,12 +88,18 @@ export async function createTarget(
   return mapTarget(result.rows[0]!)
 }
 
-export async function listJobs(kbId: string) {
-  const result = await adminQuery<CrawlJobRow>(
-    `SELECT * FROM crawl_jobs WHERE kb_id = $1 ORDER BY created_at DESC LIMIT 50`,
-    [kbId]
-  )
-  return result.rows.map(mapJob)
+export async function listJobs(kbId: string, limit = 50, offset = 0) {
+  const [result, count] = await Promise.all([
+    adminQuery<CrawlJobRow>(
+      `SELECT * FROM crawl_jobs WHERE kb_id = $1 ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
+      [kbId, limit, offset]
+    ),
+    adminQuery<{ count: string }>(
+      `SELECT count(*)::text AS count FROM crawl_jobs WHERE kb_id = $1`,
+      [kbId]
+    )
+  ])
+  return { items: result.rows.map(mapJob), total: Number(count.rows[0]?.count ?? 0) }
 }
 
 export async function createJob(kb: Kb, user: UserRow, targetId: string) {
@@ -96,7 +108,7 @@ export async function createJob(kb: Kb, user: UserRow, targetId: string) {
     [targetId, kb.id]
   )
   const row = target.rows[0]
-  if (!row) throw createError({ statusCode: 404, statusMessage: '爬取目标不存在' })
+  if (!row) apiError('NOT_FOUND', '爬取目标不存在', 404)
 
   const id = randomUUID()
   const result = await adminQuery<CrawlJobRow>(
@@ -120,7 +132,7 @@ export async function createJob(kb: Kb, user: UserRow, targetId: string) {
 export async function getJob(jobId: string): Promise<CrawlJobRow> {
   const result = await adminQuery<CrawlJobRow>(`SELECT * FROM crawl_jobs WHERE id = $1`, [jobId])
   const row = result.rows[0]
-  if (!row) throw createError({ statusCode: 404, statusMessage: '爬取任务不存在' })
+  if (!row) apiError('NOT_FOUND', '爬取任务不存在', 404)
   return row
 }
 

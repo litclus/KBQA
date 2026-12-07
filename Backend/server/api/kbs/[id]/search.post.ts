@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
-import { createError, defineEventHandler, getRouterParam, readBody } from 'h3'
+import { defineEventHandler, readBody } from 'h3'
 import { assertSameOrigin, requireUser } from '../../../utils/auth'
+import { apiError, requireRouteParam } from '../../../utils/http'
 import { requireKbRole } from '../../../utils/kb'
 import { embedQuery, rerank, searchKb } from '../../../utils/rag'
 import { getJson, getKbVersion, rateLimit, setJson } from '../../../utils/redis'
@@ -13,11 +14,10 @@ const inputSchema = z.object({ query: z.string().min(1).max(2000) })
 export default defineEventHandler(async (event) => {
   assertSameOrigin(event)
   const user = await requireUser(event)
-  const kbId = getRouterParam(event, 'id')
-  if (!kbId) throw new Error('missing kb id')
+  const kbId = requireRouteParam(event, 'id')
   const kb = await requireKbRole(user, kbId, ['owner', 'editor', 'viewer'])
   if (!(await rateLimit(`kbqa:rate:search:${user.id}:${kb.id}`, 60, 60))) {
-    throw createError({ statusCode: 429, statusMessage: '检索请求过于频繁' })
+    apiError('RATE_LIMITED', '检索请求过于频繁', 429)
   }
   const input = parseInput(inputSchema, await readBody(event))
   const cacheEnabled = kb.settings?.cacheEnabled ?? env('CACHE_ENABLED', 'true') !== 'false'

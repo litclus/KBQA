@@ -1,13 +1,22 @@
 export interface ApiErrorBody {
   statusMessage?: string
   message?: string
+  data?: {
+    code?: string
+    message?: string
+    details?: unknown
+  }
 }
 
 export class ApiError extends Error {
   status: number
-  constructor(status: number, message: string) {
+  code: string
+  details?: unknown
+  constructor(status: number, message: string, code = 'INTERNAL', details?: unknown) {
     super(message)
     this.status = status
+    this.code = code
+    this.details = details
   }
 }
 
@@ -48,7 +57,10 @@ export async function api<T>(
 
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as ApiErrorBody
-    throw new ApiError(response.status, body.statusMessage || body.message || '请求失败')
+    const code = body.data?.code ?? 'INTERNAL'
+    const message =
+      body.data?.message || body.message || body.statusMessage || '请求失败'
+    throw new ApiError(response.status, message, code, body.data?.details)
   }
 
   if (response.status === 204) return undefined as T

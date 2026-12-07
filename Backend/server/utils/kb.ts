@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { CreateKbInput, Kb, KbRole } from '@kbqa/shared'
-import { createError } from 'h3'
 import { intEnv } from './env'
+import { apiError } from './http'
 import {
   adminQuery,
   quoteIdent,
@@ -203,7 +203,7 @@ export function requiredScope(roles: KbRole[]): string {
 function assertApiKeyAccess(user: UserRow, kbId: string, roles: KbRole[]): void {
   if (!user.api_key_id) return
   if (user.api_key_kb_id && user.api_key_kb_id !== kbId) {
-    throw createError({ statusCode: 403, statusMessage: 'API Key 无权访问该知识库' })
+    apiError('FORBIDDEN', 'API Key 无权访问该知识库', 403)
   }
   const scopes = user.api_key_scopes ?? []
   const required = requiredScope(roles)
@@ -213,7 +213,7 @@ function assertApiKeyAccess(user: UserRow, kbId: string, roles: KbRole[]): void 
     (required === 'kb:read' && (scopes.includes('kb:write') || scopes.includes('kb:admin'))) ||
     (required === 'kb:write' && scopes.includes('kb:admin'))
   if (!allowed) {
-    throw createError({ statusCode: 403, statusMessage: 'API Key 权限不足' })
+    apiError('FORBIDDEN', 'API Key 权限不足', 403)
   }
 }
 
@@ -226,14 +226,14 @@ export async function getKbForUser(user: UserRow, kbId: string): Promise<Kb> {
     [user.id, kbId]
   )
   const row = result.rows[0]
-  if (!row) throw createError({ statusCode: 404, statusMessage: '知识库不存在' })
+  if (!row) apiError('NOT_FOUND', '知识库不存在', 404)
   if (user.role !== 'admin' && !row.member_role) {
-    throw createError({ statusCode: 403, statusMessage: '没有该知识库的访问权限' })
+    apiError('FORBIDDEN', '没有该知识库的访问权限', 403)
   }
   if (user.api_key_id) {
     assertApiKeyAccess(user, kbId, ['owner', 'editor', 'viewer'])
   } else if (user.api_key_kb_id && user.api_key_kb_id !== kbId) {
-    throw createError({ statusCode: 403, statusMessage: 'API Key 无权访问该知识库' })
+    apiError('FORBIDDEN', 'API Key 无权访问该知识库', 403)
   }
   return mapKb({ ...row, member_role: row.member_role ?? 'owner' })
 }
@@ -250,7 +250,7 @@ export async function requireKbRole(
   const kb = await getKbForUser(user, kbId)
   const role = user.role === 'admin' ? 'owner' : kb.role
   if (!role || !roles.includes(role)) {
-    throw createError({ statusCode: 403, statusMessage: '权限不足' })
+    apiError('FORBIDDEN', '权限不足', 403)
   }
   assertApiKeyAccess(user, kbId, roles)
   return kb
@@ -269,3 +269,4 @@ export async function dropKb(kbId: string): Promise<void> {
     await client.query(`DELETE FROM kbs WHERE id = $1`, [kbId])
   })
 }
+

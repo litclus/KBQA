@@ -20,8 +20,6 @@ RUN if [ -f /etc/apt/sources.list.d/debian.sources ]; then \
 
 COPY app.py ./app.py
 
-EXPOSE 8001
-
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=5 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8001/healthz')" || exit 1
 

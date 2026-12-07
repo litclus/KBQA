@@ -1,7 +1,8 @@
 import { createKbInputSchema } from '@kbqa/shared'
-import { createError, defineEventHandler, readBody } from 'h3'
+import { defineEventHandler, readBody } from 'h3'
 import { audit } from '../../utils/audit'
 import { assertSameOrigin, clientIp, requireUser } from '../../utils/auth'
+import { apiError } from '../../utils/http'
 import { createKb } from '../../utils/kb'
 import { parseInput } from '../../utils/validate'
 
@@ -9,7 +10,7 @@ export default defineEventHandler(async (event) => {
   assertSameOrigin(event)
   const user = await requireUser(event)
   if (user.api_key_id) {
-    throw createError({ statusCode: 403, statusMessage: 'API Key 不能创建知识库' })
+    apiError('FORBIDDEN', 'API Key 不能创建知识库', 403)
   }
   const input = parseInput(createKbInputSchema, await readBody(event))
   const kb = await createKb(user, input)

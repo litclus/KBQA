@@ -1,5 +1,6 @@
+import { requireRouteParam } from '../../../utils/http'
 import { kbSettingsSchema } from '@kbqa/shared'
-import { defineEventHandler, getRouterParam, readBody } from 'h3'
+import { defineEventHandler,  readBody } from 'h3'
 import { audit } from '../../../utils/audit'
 import { assertSameOrigin, clientIp, requireUser } from '../../../utils/auth'
 import { adminQuery } from '../../../utils/db'
@@ -10,8 +11,7 @@ import { parseInput } from '../../../utils/validate'
 export default defineEventHandler(async (event) => {
   assertSameOrigin(event)
   const user = await requireUser(event)
-  const id = getRouterParam(event, 'id')
-  if (!id) throw new Error('missing kb id')
+  const id = requireRouteParam(event, 'id')
   const kb = await requireKbRole(user, id, ['owner'])
   const settings = parseInput(kbSettingsSchema, await readBody(event))
 

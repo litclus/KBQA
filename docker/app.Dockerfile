@@ -46,6 +46,4 @@ WORKDIR /app
 COPY --from=build /app /app
 COPY docker/app-entrypoint.mjs /app/docker/app-entrypoint.mjs
 
-EXPOSE 3000 3001
-
 CMD ["node", "docker/app-entrypoint.mjs"]

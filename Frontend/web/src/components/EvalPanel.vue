@@ -15,8 +15,11 @@ interface EvalRun {
   id: string
   k: number
   total: number
+  progress: number
   hitAtK: number
   hitRate: number
+  status: string
+  error?: string | null
   detail: Array<{
     caseId: string
     question: string
@@ -76,6 +79,22 @@ async function addCase() {
   }
 }
 
+async function pollRun(id: string) {
+  for (let attempt = 0; attempt < 120; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    try {
+      const result = await api<{ run: EvalRun }>(
+        `/kbs/${selectedKbId.value}/eval-runs/${id}`
+      )
+      const index = runs.value.findIndex((item) => item.id === id)
+      if (index >= 0) runs.value[index] = result.run
+      if (result.run.status === 'done' || result.run.status === 'failed') return
+    } catch {
+      return
+    }
+  }
+}
+
 async function run() {
   busy.value = true
   error.value = ''
@@ -85,6 +104,7 @@ async function run() {
       body: JSON.stringify({ k: k.value })
     })
     runs.value.unshift(result.run)
+    await pollRun(result.run.id)
   } catch (err) {
     error.value = err instanceof ApiError ? err.message : '评测失败'
   } finally {
@@ -167,9 +187,17 @@ onMounted(load)
     <div v-if="runs.length" class="eval-runs">
       <div v-for="run in runs.slice(0, 3)" :key="run.id" class="eval-run">
         <div class="eval-run-head">
-          <strong>Hit@{{ run.k }} {{ Math.round(run.hitRate * 100) }}%</strong>
-          <span class="muted small">{{ run.hitAtK }}/{{ run.total }} · {{ new Date(run.createdAt).toLocaleString() }}</span>
+          <strong>
+            Hit@{{ run.k }} {{ Math.round(run.hitRate * 100) }}%
+            <span v-if="run.status !== 'done'" class="muted small">
+              · {{ run.status }} {{ run.progress }}/{{ run.total }}
+            </span>
+          </strong>
+          <span class="muted small">
+            {{ run.hitAtK }}/{{ run.total }} · {{ new Date(run.createdAt).toLocaleString() }}
+          </span>
         </div>
+        <p v-if="run.error" class="notice error">{{ run.error }}</p>
         <div class="eval-details">
           <span v-for="item in run.detail" :key="item.caseId" class="badge" :class="{ ok: item.hit }">
             {{ item.hit ? '✓' : '✗' }} {{ item.question.slice(0, 22) }}

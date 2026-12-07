@@ -1,5 +1,5 @@
 import { loginInputSchema } from '@kbqa/shared'
-import { createError, defineEventHandler, readBody } from 'h3'
+import { defineEventHandler, readBody } from 'h3'
 import { audit } from '../../utils/audit'
 import { appPool } from '../../utils/db'
 import {
@@ -10,6 +10,7 @@ import {
   verifyPassword,
   type UserRow
 } from '../../utils/auth'
+import { apiError } from '../../utils/http'
 import { rateLimit } from '../../utils/redis'
 import { parseInput } from '../../utils/validate'
 
@@ -19,7 +20,7 @@ export default defineEventHandler(async (event) => {
   const input = parseInput(loginInputSchema, await readBody(event))
 
   if (!(await rateLimit(`kbqa:rate:login:${ip}:${input.username.toLowerCase()}`, 10, 300))) {
-    throw createError({ statusCode: 429, statusMessage: '登录尝试过于频繁，请稍后再试' })
+    apiError('RATE_LIMITED', '登录尝试过于频繁，请稍后再试', 429)
   }
 
   const result = await appPool.query<UserRow>(
@@ -28,7 +29,7 @@ export default defineEventHandler(async (event) => {
   )
   const user = result.rows[0]
   if (!user || !(await verifyPassword(user.password_hash, input.password))) {
-    throw createError({ statusCode: 401, statusMessage: '用户名或密码不正确' })
+    apiError('AUTH_REQUIRED', '用户名或密码不正确', 401)
   }
 
   await issueSession(event, {

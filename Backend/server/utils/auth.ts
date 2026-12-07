@@ -3,7 +3,6 @@ import { hash as argonHash, verify as argonVerify } from '@node-rs/argon2'
 import { SignJWT, jwtVerify } from 'jose'
 import type { H3Event } from 'h3'
 import {
-  createError,
   deleteCookie,
   getCookie,
   getHeader,
@@ -11,6 +10,7 @@ import {
 } from 'h3'
 import { appPool } from './db'
 import { boolEnv, env, intEnv, isProd } from './env'
+import { apiError } from './http'
 
 export interface UserRow {
   id: string
@@ -127,7 +127,7 @@ export async function issueSession(event: H3Event, user: AuthUser): Promise<void
 
 export async function rotateSession(event: H3Event): Promise<UserRow> {
   const token = getCookie(event, REFRESH_COOKIE)
-  if (!token) throw createError({ statusCode: 401, statusMessage: '缺少刷新令牌' })
+  if (!token) apiError('AUTH_REQUIRED', '缺少刷新令牌', 401)
 
   const result = await appPool.query<UserRow>(
     `SELECT u.*
@@ -139,7 +139,7 @@ export async function rotateSession(event: H3Event): Promise<UserRow> {
     [hashToken(token)]
   )
   const user = result.rows[0]
-  if (!user) throw createError({ statusCode: 401, statusMessage: '刷新令牌无效或已过期' })
+  if (!user) apiError('AUTH_REQUIRED', '刷新令牌无效或已过期', 401)
 
   await appPool.query(`UPDATE refresh_tokens SET revoked_at = now() WHERE token_hash = $1`, [
     hashToken(token)
@@ -203,16 +203,16 @@ export async function getUserFromEvent(event: H3Event): Promise<UserRow | null> 
 
 export async function requireUser(event: H3Event): Promise<UserRow> {
   const user = await getUserFromEvent(event)
-  if (!user) throw createError({ statusCode: 401, statusMessage: '请先登录' })
+  if (!user) apiError('AUTH_REQUIRED', '请先登录', 401)
   return user
 }
 
 export async function requireAdmin(event: H3Event): Promise<UserRow> {
   const user = await requireUser(event)
   if (user.api_key_id) {
-    throw createError({ statusCode: 403, statusMessage: 'API Key 不能访问管理端接口' })
+    apiError('FORBIDDEN', 'API Key 不能访问管理端接口', 403)
   }
-  if (user.role !== 'admin') throw createError({ statusCode: 403, statusMessage: '需要管理员权限' })
+  if (user.role !== 'admin') apiError('FORBIDDEN', '需要管理员权限', 403)
   return user
 }
 
@@ -223,10 +223,10 @@ export function assertSameOrigin(event: H3Event): void {
   const host = getHeader(event, 'host')
   try {
     if (new URL(origin).host !== host) {
-      throw createError({ statusCode: 403, statusMessage: '非法请求来源' })
+      apiError('FORBIDDEN', '非法请求来源', 403)
     }
   } catch {
-    throw createError({ statusCode: 403, statusMessage: '非法请求来源' })
+    apiError('FORBIDDEN', '非法请求来源', 403)
   }
 }
 

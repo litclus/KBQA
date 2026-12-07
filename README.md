@@ -2,7 +2,7 @@
 
 面向网站/文档的知识库问答系统。目标形态是：自动爬取网站与文档，按章节构建知识库，pgvector + BM25 混合召回，Qwen3 重排，前端对话 + 后台管理。
 
-当前已完成 **Phase 1（项目初始化 + 基础镜像）**、**Phase 2（爬取、WS 登录/验证码、文档发现、Nginx）**、**Phase 3（章节解析、内容分析、混合召回、对话）**、**Phase 4（缓存、降级、召回调试、系统监控、登录态复用）** 和 **Phase 5（成员、API Key、审计、评测、KB 配置）**。
+当前已完成 **Phase 1（项目初始化 + 基础镜像）**、**Phase 2（爬取、WS 登录/验证码、文档发现、Nginx）**、**Phase 3（章节解析、内容分析、混合召回、对话）**、**Phase 4（缓存、降级、召回调试、系统监控、登录态复用）**、**Phase 5（成员、API Key、审计、评测、KB 配置）** 和 **Phase 6（评测异步化、统一错误码与分页）**。
 
 ## 目录
 
@@ -43,6 +43,7 @@ KBQA/
 - Phase 3：HTML/PDF/DOCX 章节树、pdfplumber 表格、LLM 内容分析、章节切块、Qwen3 embedding、pgvector + BM25 + RRF + rerank、对话 SSE、文档列表。
 - Phase 4：检索/答案缓存、rerank 与 BM25 降级、召回调试、队列/健康监控、storageState AES-256-GCM 加密复用。
 - Phase 5：KB 成员与角色、API Key、审计日志、评测集 Hit@K、按 KB 覆盖重排/缓存/分析/TopK。
+- Phase 6：评测入队异步执行 + 进度轮询、统一错误码、列表分页、路径参数校验。
 - Nginx 统一入口：`/` 与 `/api` → app，`/ws` → app 的 WS 进程。
 - compose：ParadeDB（pgvector + pg_search）、Redis、models、app、parser、worker、nginx。
 
@@ -154,9 +155,9 @@ Nginx 反代：`/` 和 `/api` → API，`/ws` → WS 网关。
 
 ## 后续路线
 
-- **Phase 6**：更完整的任务审计/回放、调度、评测对比、按 KB 的模型与提示词覆盖。
+- **Phase 7**：任务调度与回放、评测对比、按 KB 的模型与提示词覆盖、结构化日志与指标导出。
 
-Phase 2 / 3 / 4 / 5 详细范围与验证见 [docs/PHASE2.md](docs/PHASE2.md)、[docs/PHASE3.md](docs/PHASE3.md)、[docs/PHASE4.md](docs/PHASE4.md)、[docs/PHASE5.md](docs/PHASE5.md)。
+Phase 2 / 3 / 4 / 5 / 6 详细范围与验证见 [docs/PHASE2.md](docs/PHASE2.md)、[docs/PHASE3.md](docs/PHASE3.md)、[docs/PHASE4.md](docs/PHASE4.md)、[docs/PHASE5.md](docs/PHASE5.md)、[docs/PHASE6.md](docs/PHASE6.md)。
 
 ## 许可
 

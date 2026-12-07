@@ -1,0 +1,3 @@
+ALTER TABLE eval_runs ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'done';
+ALTER TABLE eval_runs ADD COLUMN IF NOT EXISTS progress integer NOT NULL DEFAULT 0;
+ALTER TABLE eval_runs ADD COLUMN IF NOT EXISTS error text;

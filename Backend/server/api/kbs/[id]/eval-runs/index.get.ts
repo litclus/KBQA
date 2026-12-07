@@ -1,27 +1,40 @@
 import { defineEventHandler, getRouterParam } from 'h3'
 import { requireUser } from '../../../../utils/auth'
 import { adminQuery } from '../../../../utils/db'
+import { paginated, pagination } from '../../../../utils/http'
 import { requireKbRole } from '../../../../utils/kb'
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const kbId = getRouterParam(event, 'id')
-  if (!kbId) throw new Error('missing kb id')
+  if (!kbId) return { runs: [], pagination: { total: 0, limit: 0, offset: 0, hasMore: false } }
   const kb = await requireKbRole(user, kbId, ['owner', 'editor', 'viewer'])
-  const result = await adminQuery(
-    `SELECT id, k, total, hit_at_k, detail, created_at
-       FROM eval_runs WHERE kb_id = $1 ORDER BY created_at DESC LIMIT 20`,
-    [kb.id]
-  )
+  const { limit, offset } = pagination(event)
+  const [runs, count] = await Promise.all([
+    adminQuery(
+      `SELECT id, k, total, hit_at_k, progress, status, error, detail, created_at
+         FROM eval_runs WHERE kb_id = $1
+        ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
+      [kb.id, limit, offset]
+    ),
+    adminQuery<{ count: string }>(`SELECT count(*)::text AS count FROM eval_runs WHERE kb_id = $1`, [
+      kb.id
+    ])
+  ])
+  const items = runs.rows.map((row) => ({
+    id: row.id,
+    k: row.k,
+    total: row.total,
+    progress: row.progress,
+    hitAtK: row.hit_at_k,
+    hitRate: row.total ? row.hit_at_k / row.total : 0,
+    status: row.status,
+    error: row.error,
+    detail: row.detail,
+    createdAt: row.created_at.toISOString()
+  }))
   return {
-    runs: result.rows.map((row) => ({
-      id: row.id,
-      k: row.k,
-      total: row.total,
-      hitAtK: row.hit_at_k,
-      hitRate: row.total ? row.hit_at_k / row.total : 0,
-      detail: row.detail,
-      createdAt: row.created_at.toISOString()
-    }))
+    runs: items,
+    pagination: paginated(items, Number(count.rows[0]?.count ?? 0), limit, offset).pagination
   }
 })

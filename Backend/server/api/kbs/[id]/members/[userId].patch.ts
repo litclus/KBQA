@@ -1,9 +1,10 @@
 import { kbRoleSchema } from '@kbqa/shared'
-import { createError, defineEventHandler, getRouterParam, readBody } from 'h3'
+import { defineEventHandler, readBody } from 'h3'
 import { z } from 'zod'
 import { audit } from '../../../../utils/audit'
 import { assertSameOrigin, clientIp, requireUser } from '../../../../utils/auth'
 import { appPool } from '../../../../utils/db'
+import { apiError, requireRouteParam } from '../../../../utils/http'
 import { requireKbRole } from '../../../../utils/kb'
 import { parseInput } from '../../../../utils/validate'
 
@@ -12,9 +13,8 @@ const inputSchema = z.object({ role: kbRoleSchema })
 export default defineEventHandler(async (event) => {
   assertSameOrigin(event)
   const user = await requireUser(event)
-  const kbId = getRouterParam(event, 'id')
-  const userId = getRouterParam(event, 'userId')
-  if (!kbId || !userId) throw new Error('missing id')
+  const kbId = requireRouteParam(event, 'id')
+  const userId = requireRouteParam(event, 'userId')
   const kb = await requireKbRole(user, kbId, ['owner'])
   const input = parseInput(inputSchema, await readBody(event))
 
@@ -26,7 +26,7 @@ export default defineEventHandler(async (event) => {
       [kb.id, userId]
     )
     if (owners.rows[0]?.role === 'owner' && Number(owners.rows[0]?.count ?? 0) <= 1) {
-      throw createError({ statusCode: 409, statusMessage: '知识库至少需要一个 owner' })
+      apiError('CONFLICT', '知识库至少需要一个 owner', 409)
     }
   }
 
@@ -34,7 +34,7 @@ export default defineEventHandler(async (event) => {
     `UPDATE kb_members SET role = $3 WHERE kb_id = $1 AND user_id = $2 RETURNING user_id, role`,
     [kb.id, userId, input.role]
   )
-  if (!result.rowCount) throw createError({ statusCode: 404, statusMessage: '成员不存在' })
+  if (!result.rowCount) apiError('NOT_FOUND', '成员不存在', 404)
   await audit({
     userId: user.id,
     kbId: kb.id,

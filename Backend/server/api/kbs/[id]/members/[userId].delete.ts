@@ -1,29 +1,29 @@
-import { createError, defineEventHandler, getRouterParam } from 'h3'
+import { defineEventHandler } from 'h3'
 import { audit } from '../../../../utils/audit'
 import { assertSameOrigin, clientIp, requireUser } from '../../../../utils/auth'
 import { appPool } from '../../../../utils/db'
+import { apiError, requireRouteParam } from '../../../../utils/http'
 import { requireKbRole } from '../../../../utils/kb'
 
 export default defineEventHandler(async (event) => {
   assertSameOrigin(event)
   const user = await requireUser(event)
-  const kbId = getRouterParam(event, 'id')
-  const userId = getRouterParam(event, 'userId')
-  if (!kbId || !userId) throw new Error('missing id')
+  const kbId = requireRouteParam(event, 'id')
+  const userId = requireRouteParam(event, 'userId')
   const kb = await requireKbRole(user, kbId, ['owner'])
 
   const target = await appPool.query(
     `SELECT role FROM kb_members WHERE kb_id = $1 AND user_id = $2`,
     [kb.id, userId]
   )
-  if (!target.rowCount) throw createError({ statusCode: 404, statusMessage: '成员不存在' })
+  if (!target.rowCount) apiError('NOT_FOUND', '成员不存在', 404)
   if (target.rows[0].role === 'owner') {
     const owners = await appPool.query<{ count: string }>(
       `SELECT count(*)::text AS count FROM kb_members WHERE kb_id = $1 AND role = 'owner'`,
       [kb.id]
     )
     if (Number(owners.rows[0]?.count ?? 0) <= 1) {
-      throw createError({ statusCode: 409, statusMessage: '知识库至少需要一个 owner' })
+      apiError('CONFLICT', '知识库至少需要一个 owner', 409)
     }
   }
 

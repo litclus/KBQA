@@ -2,10 +2,11 @@ import { createHash, randomUUID } from 'node:crypto'
 import { chatRequestSchema, type Source } from '@kbqa/shared'
 import { ChatOpenAI } from '@langchain/openai'
 import { HumanMessage, SystemMessage } from '@langchain/core/messages'
-import { createError, defineEventHandler, getRouterParam, readBody, setHeader } from 'h3'
+import { defineEventHandler, readBody, setHeader } from 'h3'
 import { appPool } from '../../../utils/db'
 import { assertSameOrigin, requireUser } from '../../../utils/auth'
 import { env, intEnv } from '../../../utils/env'
+import { apiError, requireRouteParam } from '../../../utils/http'
 import { requireKbRole } from '../../../utils/kb'
 import { buildPrompt, embedQuery, rerank, searchKb } from '../../../utils/rag'
 import { getJson, getKbVersion, rateLimit, setJson } from '../../../utils/redis'
@@ -36,11 +37,10 @@ function textOf(content: unknown): string {
 export default defineEventHandler(async (event) => {
   assertSameOrigin(event)
   const user = await requireUser(event)
-  const kbId = getRouterParam(event, 'id')
-  if (!kbId) throw new Error('missing kb id')
+  const kbId = requireRouteParam(event, 'id')
   const kb = await requireKbRole(user, kbId, ['owner', 'editor', 'viewer'])
   if (!(await rateLimit(`kbqa:rate:chat:${user.id}:${kb.id}`, 20, 60))) {
-    throw createError({ statusCode: 429, statusMessage: '对话请求过于频繁，请稍后再试' })
+    apiError('RATE_LIMITED', '对话请求过于频繁，请稍后再试', 429)
   }
   const input = parseInput(chatRequestSchema, await readBody(event))
 
@@ -51,7 +51,7 @@ export default defineEventHandler(async (event) => {
       [input.sessionId, kb.id, user.id]
     )
     session = result.rows[0] ?? null
-    if (!session) throw createError({ statusCode: 404, statusMessage: '会话不存在' })
+    if (!session) apiError('NOT_FOUND', '会话不存在', 404)
   } else {
     const result = await appPool.query<SessionRow>(
       `INSERT INTO chat_sessions (kb_id, user_id, title) VALUES ($1,$2,$3) RETURNING id, title`,

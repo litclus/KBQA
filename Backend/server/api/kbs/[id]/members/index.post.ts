@@ -1,16 +1,16 @@
 import { addKbMemberInputSchema } from '@kbqa/shared'
-import { createError, defineEventHandler, getRouterParam, readBody } from 'h3'
+import { defineEventHandler, readBody } from 'h3'
 import { audit } from '../../../../utils/audit'
 import { assertSameOrigin, clientIp, requireUser } from '../../../../utils/auth'
 import { appPool } from '../../../../utils/db'
+import { apiError, requireRouteParam } from '../../../../utils/http'
 import { requireKbRole } from '../../../../utils/kb'
 import { parseInput } from '../../../../utils/validate'
 
 export default defineEventHandler(async (event) => {
   assertSameOrigin(event)
   const user = await requireUser(event)
-  const kbId = getRouterParam(event, 'id')
-  if (!kbId) throw new Error('missing kb id')
+  const kbId = requireRouteParam(event, 'id')
   const kb = await requireKbRole(user, kbId, ['owner'])
   const input = parseInput(addKbMemberInputSchema, await readBody(event))
 
@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
     [input.username]
   )
   const target = found.rows[0]
-  if (!target) throw createError({ statusCode: 404, statusMessage: '用户不存在' })
+  if (!target) apiError('NOT_FOUND', '用户不存在', 404)
 
   await appPool.query(
     `INSERT INTO kb_members (kb_id, user_id, role) VALUES ($1,$2,$3)

@@ -34,10 +34,6 @@ services:
     build:
       context: ..
       dockerfile: docker/app.Dockerfile
-    expose:
-      - "3000"
-      - "3001"
-      - "3002"
     depends_on:
       postgres:
         condition: service_healthy
@@ -84,8 +80,6 @@ services:
     build:
       context: ../Services/parser
       dockerfile: Dockerfile
-    expose:
-      - "8001"
     mem_limit: 1536m
     healthcheck:
       test:

@@ -1,12 +1,14 @@
-import { defineEventHandler, getRouterParam } from 'h3'
+import { defineEventHandler } from 'h3'
 import { requireUser } from '../../../../utils/auth'
 import { listTargets } from '../../../../utils/crawl'
+import { pageMeta, pagination, requireRouteParam } from '../../../../utils/http'
 import { requireKbRole } from '../../../../utils/kb'
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
-  const kbId = getRouterParam(event, 'id')
-  if (!kbId) throw new Error('missing kb id')
+  const kbId = requireRouteParam(event, 'id')
   const kb = await requireKbRole(user, kbId, ['owner', 'editor', 'viewer'])
-  return { targets: await listTargets(kb.id) }
+  const { limit, offset } = pagination(event)
+  const { items, total } = await listTargets(kb.id, limit, offset)
+  return { targets: items, pagination: pageMeta(total, limit, offset) }
 })

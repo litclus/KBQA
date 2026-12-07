@@ -1,4 +1,5 @@
-import { defineEventHandler, getRouterParam } from 'h3'
+import { requireRouteParam } from '../../../../utils/http'
+import { defineEventHandler } from 'h3'
 import { audit } from '../../../../utils/audit'
 import { assertSameOrigin, clientIp, requireUser } from '../../../../utils/auth'
 import { cancelJob, requireJobAccess } from '../../../../utils/crawl'
@@ -6,8 +7,7 @@ import { cancelJob, requireJobAccess } from '../../../../utils/crawl'
 export default defineEventHandler(async (event) => {
   assertSameOrigin(event)
   const user = await requireUser(event)
-  const id = getRouterParam(event, 'id')
-  if (!id) throw new Error('missing job id')
+  const id = requireRouteParam(event, 'id')
   const job = await requireJobAccess(user, id)
   await cancelJob(id)
   await audit({

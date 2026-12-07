@@ -1,5 +1,6 @@
+import { requireRouteParam } from '../../../../utils/http'
 import { crawlRecipeSchema, type CrawlRecipe } from '@kbqa/shared'
-import { defineEventHandler, getRouterParam, readBody } from 'h3'
+import { defineEventHandler,  readBody } from 'h3'
 import { z } from 'zod'
 import { assertSameOrigin, requireUser } from '../../../../utils/auth'
 import { createTarget } from '../../../../utils/crawl'
@@ -15,8 +16,7 @@ const inputSchema = z.object({
 export default defineEventHandler(async (event) => {
   assertSameOrigin(event)
   const user = await requireUser(event)
-  const kbId = getRouterParam(event, 'id')
-  if (!kbId) throw new Error('missing kb id')
+  const kbId = requireRouteParam(event, 'id')
   const kb = await requireKbRole(user, kbId, ['owner', 'editor'])
   const input = parseInput(inputSchema, await readBody(event))
   return {

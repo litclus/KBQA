@@ -1,5 +1,5 @@
 import { registerInputSchema, type UserPublic } from '@kbqa/shared'
-import { createError, defineEventHandler, readBody } from 'h3'
+import { defineEventHandler, readBody } from 'h3'
 import { audit } from '../../utils/audit'
 import { appPool } from '../../utils/db'
 import {
@@ -12,6 +12,7 @@ import {
 } from '../../utils/auth'
 import { verifyCaptcha } from '../../utils/captcha'
 import { boolEnv } from '../../utils/env'
+import { apiError } from '../../utils/http'
 import { rateLimit } from '../../utils/redis'
 import { parseInput } from '../../utils/validate'
 
@@ -19,13 +20,13 @@ export default defineEventHandler(async (event) => {
   assertSameOrigin(event)
   const ip = clientIp(event)
   if (!(await rateLimit(`kbqa:rate:register:${ip}`, 10, 300))) {
-    throw createError({ statusCode: 429, statusMessage: '注册请求过于频繁' })
+    apiError('RATE_LIMITED', '注册请求过于频繁', 429)
   }
 
   const input = parseInput(registerInputSchema, await readBody(event))
 
   if (!(await verifyCaptcha(input.captchaId, input.captchaText))) {
-    throw createError({ statusCode: 400, statusMessage: '图形验证码不正确或已过期' })
+    apiError('VALIDATION_FAILED', '图形验证码不正确或已过期', 400)
   }
 
   const passwordHash = await hashPassword(input.password)
@@ -42,7 +43,7 @@ export default defineEventHandler(async (event) => {
       [input.username, input.email || '']
     )
     if (existing.rowCount) {
-      throw createError({ statusCode: 409, statusMessage: '用户名或邮箱已被注册' })
+      apiError('CONFLICT', '用户名或邮箱已被注册', 409)
     }
 
     const count = await client.query<{ count: string }>(`SELECT count(*)::text AS count FROM users`)
@@ -60,7 +61,7 @@ export default defineEventHandler(async (event) => {
   } catch (error) {
     await client.query('ROLLBACK').catch(() => undefined)
     if ((error as { code?: string }).code === '23505') {
-      throw createError({ statusCode: 409, statusMessage: '用户名或邮箱已被注册' })
+      apiError('CONFLICT', '用户名或邮箱已被注册', 409)
     }
     throw error
   } finally {
