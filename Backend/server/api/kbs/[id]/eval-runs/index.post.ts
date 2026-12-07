@@ -1,20 +1,23 @@
-import { defineEventHandler, getRouterParam, readBody, setResponseStatus } from 'h3'
+import { evalRunSettingsSchema } from '@kbqa/shared'
+import { defineEventHandler, readBody, setResponseStatus } from 'h3'
 import { z } from 'zod'
 import { audit } from '../../../../utils/audit'
 import { assertSameOrigin, clientIp, requireUser } from '../../../../utils/auth'
 import { adminQuery } from '../../../../utils/db'
+import { apiError, requireRouteParam } from '../../../../utils/http'
 import { requireKbRole } from '../../../../utils/kb'
 import { rateLimit, redis } from '../../../../utils/redis'
-import { apiError } from '../../../../utils/http'
 import { parseInput } from '../../../../utils/validate'
 
-const inputSchema = z.object({ k: z.number().int().min(1).max(20).default(5) })
+const inputSchema = z.object({
+  k: z.number().int().min(1).max(20).default(5),
+  settings: evalRunSettingsSchema.default({})
+})
 
 export default defineEventHandler(async (event) => {
   assertSameOrigin(event)
   const user = await requireUser(event)
-  const kbId = getRouterParam(event, 'id')
-  if (!kbId) apiError('VALIDATION_FAILED', '缺少知识库 ID', 400)
+  const kbId = requireRouteParam(event, 'id')
   const kb = await requireKbRole(user, kbId, ['owner', 'editor'])
   if (!(await rateLimit(`kbqa:rate:eval:${user.id}:${kb.id}`, 5, 60))) {
     apiError('RATE_LIMITED', '评测请求过于频繁', 429)
@@ -29,10 +32,10 @@ export default defineEventHandler(async (event) => {
   if (!total) apiError('CONFLICT', '还没有评测用例', 400)
 
   const inserted = await adminQuery<{ id: string; created_at: Date }>(
-    `INSERT INTO eval_runs (kb_id, created_by, k, total, hit_at_k, detail, status, progress)
-     VALUES ($1,$2,$3,$4,0,'[]'::jsonb,'queued',0)
+    `INSERT INTO eval_runs (kb_id, created_by, k, total, hit_at_k, detail, status, progress, settings)
+     VALUES ($1,$2,$3,$4,0,'[]'::jsonb,'queued',0,$5::jsonb)
      RETURNING id, created_at`,
-    [kb.id, user.id, input.k, total]
+    [kb.id, user.id, input.k, total, JSON.stringify(input.settings)]
   )
   const runId = inserted.rows[0]!.id
   await redis.xadd(
@@ -42,13 +45,13 @@ export default defineEventHandler(async (event) => {
     '500',
     '*',
     'data',
-    JSON.stringify({ runId, kbId: kb.id, k: input.k })
+    JSON.stringify({ runId, kbId: kb.id, k: input.k, settings: input.settings })
   )
   await audit({
     userId: user.id,
     kbId: kb.id,
     action: 'eval.enqueue',
-    detail: { runId, total, k: input.k },
+    detail: { runId, total, k: input.k, settings: input.settings },
     ip: clientIp(event)
   })
   setResponseStatus(event, 202)
@@ -62,6 +65,7 @@ export default defineEventHandler(async (event) => {
       hitRate: 0,
       status: 'queued',
       error: null,
+      settings: input.settings,
       detail: [],
       createdAt: inserted.rows[0]!.created_at.toISOString()
     }

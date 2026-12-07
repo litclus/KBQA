@@ -7,6 +7,7 @@ import CrawlConsole from '../components/CrawlConsole.vue'
 import DocumentList from '../components/DocumentList.vue'
 import SearchDebug from '../components/SearchDebug.vue'
 import SystemStatus from '../components/SystemStatus.vue'
+import Alerts from '../components/Alerts.vue'
 import KbSettings from '../components/KbSettings.vue'
 import KbMembers from '../components/KbMembers.vue'
 import ApiKeys from '../components/ApiKeys.vue'
@@ -165,6 +166,8 @@ onMounted(load)
         </section>
 
         <SystemStatus />
+
+        <Alerts />
 
         <KbSettings :kbs="kbs" />
 

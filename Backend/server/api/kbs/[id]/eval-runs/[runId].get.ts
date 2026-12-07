@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
   if (!kbId || !runId) apiError('VALIDATION_FAILED', '缺少评测 ID', 400)
   const kb = await requireKbRole(user, kbId, ['owner', 'editor', 'viewer'])
   const result = await adminQuery(
-    `SELECT id, k, total, hit_at_k, progress, status, error, detail, created_at
+    `SELECT id, k, total, hit_at_k, progress, status, error, detail, settings, created_at
        FROM eval_runs WHERE id = $1 AND kb_id = $2`,
     [runId, kb.id]
   )
@@ -27,6 +27,7 @@ export default defineEventHandler(async (event) => {
       hitRate: row.total ? row.hit_at_k / row.total : 0,
       status: row.status,
       error: row.error,
+      settings: row.settings ?? {},
       detail: row.detail,
       createdAt: row.created_at.toISOString()
     }

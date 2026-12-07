@@ -12,6 +12,23 @@ interface CrawlEvent {
   [key: string]: unknown
 }
 
+interface JobComparison {
+  base: { id: string; status: string; createdAt: string; pages: number; ingested: number }
+  target: { id: string; status: string; createdAt: string; pages: number; ingested: number }
+  added: number
+  removed: number
+  changed: number
+  unchanged: number
+  rows: Array<{
+    url: string
+    baseTitle: string | null
+    targetTitle: string | null
+    baseStatus: string | null
+    targetStatus: string | null
+    change: 'added' | 'removed' | 'changed' | 'same'
+  }>
+}
+
 const selectedKbId = ref(props.kbs[0]?.id ?? '')
 const seedUrl = ref('')
 const maxPages = ref(20)
@@ -34,6 +51,10 @@ const auth = ref<{
 const docs = ref<DocCandidate[]>([])
 const selectedDocs = ref<string[]>([])
 const progress = ref({ done: 0, queued: 0 })
+const compareBaseJob = ref('')
+const compareTargetJob = ref('')
+const jobComparison = ref<JobComparison | null>(null)
+const comparingJobs = ref(false)
 const error = ref('')
 const busy = ref(false)
 let socket: WebSocket | null = null
@@ -80,6 +101,8 @@ async function loadJobs() {
     const result = await api<{ jobs: CrawlJob[] }>(`/kbs/${selectedKbId.value}/crawl-jobs`)
     jobs.value = result.jobs
     if (!jobId.value && result.jobs[0]) jobId.value = result.jobs[0].id
+    if (!compareTargetJob.value && result.jobs[0]) compareTargetJob.value = result.jobs[0].id
+    if (!compareBaseJob.value && result.jobs[1]) compareBaseJob.value = result.jobs[1].id
   } catch (err) {
     error.value = err instanceof ApiError ? err.message : '加载任务失败'
   }
@@ -152,6 +175,22 @@ async function startJob(target: CrawlTarget) {
 async function watchJob(job: CrawlJob) {
   jobId.value = job.id
   await connect(job.id)
+}
+
+async function compareJobs() {
+  if (!compareBaseJob.value || !compareTargetJob.value) return
+  comparingJobs.value = true
+  error.value = ''
+  try {
+    const result = await api<{ comparison: JobComparison }>(
+      `/crawl/jobs/${compareBaseJob.value}/compare?with=${compareTargetJob.value}`
+    )
+    jobComparison.value = result.comparison
+  } catch (err) {
+    error.value = err instanceof ApiError ? err.message : '任务对比失败'
+  } finally {
+    comparingJobs.value = false
+  }
 }
 
 async function replayJob(job: CrawlJob) {
@@ -433,6 +472,57 @@ void loadJobs()
           <button class="button ghost" :disabled="busy || !job.targetId" @click="replayJob(job)">
             重放
           </button>
+        </div>
+      </div>
+
+      <div v-if="jobs.length >= 2" class="eval-run-bar">
+        <label class="field grow">
+          <span>对比基线</span>
+          <select v-model="compareBaseJob">
+            <option v-for="job in jobs" :key="job.id" :value="job.id">
+              {{ job.id.slice(0, 8) }} · {{ job.status }} ·
+              {{ new Date(job.createdAt).toLocaleString() }}
+            </option>
+          </select>
+        </label>
+        <label class="field grow">
+          <span>对比目标</span>
+          <select v-model="compareTargetJob">
+            <option v-for="job in jobs" :key="job.id" :value="job.id">
+              {{ job.id.slice(0, 8) }} · {{ job.status }} ·
+              {{ new Date(job.createdAt).toLocaleString() }}
+            </option>
+          </select>
+        </label>
+        <button class="button ghost" :disabled="comparingJobs" @click="compareJobs">
+          {{ comparingJobs ? '对比中…' : '对比任务' }}
+        </button>
+      </div>
+
+      <div v-if="jobComparison" class="eval-run">
+        <div class="eval-run-head">
+          <strong>
+            页面 {{ jobComparison.base.pages }} → {{ jobComparison.target.pages }} ·
+            新增 {{ jobComparison.added }} · 删除 {{ jobComparison.removed }} · 变更
+            {{ jobComparison.changed }} · 不变 {{ jobComparison.unchanged }}
+          </strong>
+          <span class="muted small">
+            入库 {{ jobComparison.base.ingested }} → {{ jobComparison.target.ingested }}
+          </span>
+        </div>
+        <div class="table">
+          <div class="table-row table-head eval-compare-row">
+            <span>URL</span>
+            <span>基线</span>
+            <span>目标</span>
+            <span>变化</span>
+          </div>
+          <div v-for="row in jobComparison.rows.slice(0, 100)" :key="row.url" class="table-row eval-compare-row">
+            <span class="mono small">{{ row.url }}</span>
+            <span>{{ row.baseStatus || '—' }}</span>
+            <span>{{ row.targetStatus || '—' }}</span>
+            <span class="badge" :class="{ ok: row.change === 'added' }">{{ row.change }}</span>
+          </div>
         </div>
       </div>
     </div>

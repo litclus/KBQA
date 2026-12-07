@@ -2,7 +2,7 @@
 
 面向网站/文档的知识库问答系统。目标形态是：自动爬取网站与文档，按章节构建知识库，pgvector + BM25 混合召回，Qwen3 重排，前端对话 + 后台管理。
 
-当前已完成 **Phase 1（项目初始化 + 基础镜像）**、**Phase 2（爬取、WS 登录/验证码、文档发现、Nginx）**、**Phase 3（章节解析、内容分析、混合召回、对话）**、**Phase 4（缓存、降级、召回调试、系统监控、登录态复用）**、**Phase 5（成员、API Key、审计、评测、KB 配置）**、**Phase 6（评测异步化、统一错误码与分页）** 和 **Phase 7（定时爬取、任务重放、评测对比、按 KB 生成配置、指标导出）**。
+当前已完成 **Phase 1（项目初始化 + 基础镜像）**、**Phase 2（爬取、WS 登录/验证码、文档发现、Nginx）**、**Phase 3（章节解析、内容分析、混合召回、对话）**、**Phase 4（缓存、降级、召回调试、系统监控、登录态复用）**、**Phase 5（成员、API Key、审计、评测、KB 配置）**、**Phase 6（评测异步化、统一错误码与分页）**、**Phase 7（定时爬取、任务重放、评测对比、按 KB 生成配置、指标导出）** 和 **Phase 8（任务对比、检索策略实验、告警看板、E2E 冒烟）**。
 
 ## 目录
 
@@ -45,6 +45,7 @@ KBQA/
 - Phase 5：KB 成员与角色、API Key、审计日志、评测集 Hit@K、按 KB 覆盖重排/缓存/分析/TopK。
 - Phase 6：评测入队异步执行 + 进度轮询、统一错误码、列表分页、路径参数校验。
 - Phase 7：爬取目标定时调度、任务重放、评测运行对比、按 KB 覆盖生成参数/提示词、Prometheus 指标。
+- Phase 8：爬取任务页面级对比、评测检索策略覆盖、告警看板、API E2E 冒烟脚本。
 - Nginx 统一入口：`/` 与 `/api` → app，`/ws` → app 的 WS 进程。
 - compose：ParadeDB（pgvector + pg_search）、Redis、models、app、parser、worker、nginx。
 
@@ -155,12 +156,13 @@ Nginx 反代：`/` 和 `/api` → API，`/ws` → WS 网关。
 - `MCP_TOKEN`：内部 MCP Bearer 令牌。
 - `SCHEDULER_INTERVAL_SECONDS`：定时爬取调度轮询间隔，默认 15 秒。
 - `METRICS_TOKEN`：`/api/metrics` 的 Bearer 令牌；留空则要求管理员会话。
+- `ALERT_*`：告警阈值，见 `.env.example` 和 `docs/PHASE8.md`。
 
 ## 后续路线
 
-- **Phase 8**：任务依赖与回放对比、按 KB 的检索策略实验、告警规则与指标看板、完整 E2E。
+- **Phase 9**：任务依赖图、检索策略自动寻优、告警通知渠道、指标看板与趋势。
 
-Phase 2 / 3 / 4 / 5 / 6 / 7 详细范围与验证见 [docs/PHASE2.md](docs/PHASE2.md)、[docs/PHASE3.md](docs/PHASE3.md)、[docs/PHASE4.md](docs/PHASE4.md)、[docs/PHASE5.md](docs/PHASE5.md)、[docs/PHASE6.md](docs/PHASE6.md)、[docs/PHASE7.md](docs/PHASE7.md)。
+Phase 2 / 3 / 4 / 5 / 6 / 7 / 8 详细范围与验证见 [docs/PHASE2.md](docs/PHASE2.md)、[docs/PHASE3.md](docs/PHASE3.md)、[docs/PHASE4.md](docs/PHASE4.md)、[docs/PHASE5.md](docs/PHASE5.md)、[docs/PHASE6.md](docs/PHASE6.md)、[docs/PHASE7.md](docs/PHASE7.md)、[docs/PHASE8.md](docs/PHASE8.md)。
 
 ## 许可
 

@@ -20,6 +20,7 @@ interface EvalRun {
   hitRate: number
   status: string
   error?: string | null
+  settings?: { topK?: number; candidateLimit?: number; rerankEnabled?: boolean }
   detail: Array<{
     caseId: string
     question: string
@@ -38,6 +39,9 @@ const question = ref('')
 const expectedUrl = ref('')
 const expectedTitle = ref('')
 const k = ref(5)
+const overrideRerank = ref<'inherit' | 'on' | 'off'>('inherit')
+const overrideTopK = ref<number | null>(null)
+const overrideCandidateLimit = ref<number | null>(null)
 const compareBase = ref('')
 const compareTarget = ref('')
 const comparison = ref<EvalComparison | null>(null)
@@ -138,9 +142,13 @@ async function run() {
   busy.value = true
   error.value = ''
   try {
+    const settings: { topK?: number; candidateLimit?: number; rerankEnabled?: boolean } = {}
+    if (overrideTopK.value) settings.topK = Number(overrideTopK.value)
+    if (overrideCandidateLimit.value) settings.candidateLimit = Number(overrideCandidateLimit.value)
+    if (overrideRerank.value !== 'inherit') settings.rerankEnabled = overrideRerank.value === 'on'
     const result = await api<{ run: EvalRun }>(`/kbs/${selectedKbId.value}/eval-runs`, {
       method: 'POST',
-      body: JSON.stringify({ k: k.value })
+      body: JSON.stringify({ k: k.value, settings })
     })
     runs.value.unshift(result.run)
     await pollRun(result.run.id)
@@ -223,6 +231,28 @@ onMounted(load)
         <span>TopK</span>
         <input v-model.number="k" type="number" min="1" max="20" />
       </label>
+      <label class="field">
+        <span>重排覆盖</span>
+        <select v-model="overrideRerank">
+          <option value="inherit">继承 KB</option>
+          <option value="on">开启</option>
+          <option value="off">关闭</option>
+        </select>
+      </label>
+      <label class="field crawl-number">
+        <span>候选 TopK</span>
+        <input v-model.number="overrideTopK" type="number" min="1" max="30" placeholder="继承" />
+      </label>
+      <label class="field crawl-number">
+        <span>候选池</span>
+        <input
+          v-model.number="overrideCandidateLimit"
+          type="number"
+          min="10"
+          max="100"
+          placeholder="继承"
+        />
+      </label>
       <button class="button primary" :disabled="busy || !cases.length" @click="run">
         {{ busy ? '评测中…' : '运行评测' }}
       </button>
@@ -241,6 +271,9 @@ onMounted(load)
             {{ run.hitAtK }}/{{ run.total }} · {{ new Date(run.createdAt).toLocaleString() }}
           </span>
         </div>
+        <p v-if="run.settings && Object.keys(run.settings).length" class="muted small">
+          策略覆盖：{{ JSON.stringify(run.settings) }}
+        </p>
         <p v-if="run.error" class="notice error">{{ run.error }}</p>
         <div class="eval-details">
           <span v-for="item in run.detail" :key="item.caseId" class="badge" :class="{ ok: item.hit }">

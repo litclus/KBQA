@@ -49,10 +49,16 @@ function vectorLiteral(vector: number[]): string {
   return `[${vector.map((value) => Number(value).toFixed(6)).join(',')}]`
 }
 
-export async function searchKb(kb: Kb, query: string, vector: number[]): Promise<SearchHit[]> {
+export async function searchKb(
+  kb: Kb,
+  query: string,
+  vector: number[],
+  cacheSalt = ''
+): Promise<SearchHit[]> {
   const cacheEnabled = kb.settings?.cacheEnabled ?? env('CACHE_ENABLED', 'true') !== 'false'
+  const salt = cacheSalt ? createHash('sha1').update(cacheSalt).digest('hex').slice(0, 12) : 'base'
   const cacheKey = cacheEnabled
-    ? `kbqa:retrieval:${kb.id}:${await getKbVersion(kb.id)}:${env('CACHE_VERSION', '1')}:${createHash(
+    ? `kbqa:retrieval:${kb.id}:${await getKbVersion(kb.id)}:${env('CACHE_VERSION', '1')}:${salt}:${createHash(
         'sha1'
       )
         .update(query.trim().toLowerCase())

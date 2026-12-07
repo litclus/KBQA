@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
   const { limit, offset } = pagination(event)
   const [runs, count] = await Promise.all([
     adminQuery(
-      `SELECT id, k, total, hit_at_k, progress, status, error, detail, created_at
+      `SELECT id, k, total, hit_at_k, progress, status, error, detail, settings, created_at
          FROM eval_runs WHERE kb_id = $1
         ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
       [kb.id, limit, offset]
@@ -30,6 +30,7 @@ export default defineEventHandler(async (event) => {
     hitRate: row.total ? row.hit_at_k / row.total : 0,
     status: row.status,
     error: row.error,
+    settings: row.settings ?? {},
     detail: row.detail,
     createdAt: row.created_at.toISOString()
   }))

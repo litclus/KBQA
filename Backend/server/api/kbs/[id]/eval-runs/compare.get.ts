@@ -10,6 +10,7 @@ interface RunRow {
   k: number
   status: string
   detail: EvalDetailItem[]
+  settings: Record<string, unknown>
   created_at: Date
 }
 
@@ -29,7 +30,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const result = await adminQuery<RunRow>(
-    `SELECT id, k, status, detail, created_at
+    `SELECT id, k, status, detail, settings, created_at
        FROM eval_runs
       WHERE kb_id = $1 AND id = ANY($2::uuid[])`,
     [kb.id, [baseId, targetId]]
@@ -50,12 +51,14 @@ export default defineEventHandler(async (event) => {
         ...comparison.base,
         id: base.id,
         k: base.k,
+        settings: base.settings ?? {},
         createdAt: base.created_at.toISOString()
       },
       target: {
         ...comparison.target,
         id: target.id,
         k: target.k,
+        settings: target.settings ?? {},
         createdAt: target.created_at.toISOString()
       }
     }

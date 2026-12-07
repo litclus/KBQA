@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Redis } from 'ioredis'
 import type { Kb } from '@kbqa/shared'
+import type { EvalRunSettings } from '@kbqa/shared'
 import { closeDb, adminPool } from '../server/utils/db'
 import { env } from '../server/utils/env'
 import { embedQuery, rerank, searchKb } from '../server/utils/rag'
@@ -21,6 +22,7 @@ interface RunRow {
   kb_id: string
   k: number
   total: number
+  settings: EvalRunSettings
 }
 
 async function ensureGroup() {
@@ -68,11 +70,16 @@ async function loadKb(kbId: string): Promise<Kb> {
 async function run(runId: string, kbId: string, k: number) {
   const kb = await loadKb(kbId)
   const runResult = await adminPool.query<RunRow>(
-    `SELECT id, kb_id, k, total FROM eval_runs WHERE id = $1 AND kb_id = $2`,
+    `SELECT id, kb_id, k, total, settings FROM eval_runs WHERE id = $1 AND kb_id = $2`,
     [runId, kbId]
   )
   const runRow = runResult.rows[0]
   if (!runRow) throw new Error('eval run not found')
+  const effective = {
+    ...kb,
+    settings: { ...kb.settings, ...(runRow.settings ?? {}) }
+  }
+  const salt = JSON.stringify(runRow.settings ?? {})
 
   const cases = await adminPool.query<{
     id: string
@@ -93,11 +100,11 @@ async function run(runId: string, kbId: string, k: number) {
 
   for (const [index, item] of cases.rows.entries()) {
     const vector = await embedQuery(item.question)
-    const candidates = await searchKb(kb, item.question, vector)
+    const candidates = await searchKb(effective, item.question, vector, salt)
     const ranked = await rerank(
       item.question,
       candidates,
-      kb.settings?.rerankEnabled,
+      effective.settings?.rerankEnabled,
       Math.max(k, 10)
     )
     const top = ranked.slice(0, k)
