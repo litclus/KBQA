@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import type { Kb } from '@kbqa/shared'
 import { useAuthStore } from '../stores/auth'
 import { api, ApiError } from '../lib/api'
+import CrawlConsole from '../components/CrawlConsole.vue'
 
 const auth = useAuthStore()
 const kbs = ref<Kb[]>([])
@@ -155,11 +156,13 @@ onMounted(load)
           </div>
         </section>
 
+        <CrawlConsole :kbs="kbs" />
+
         <section class="card">
           <div class="card-head">
             <div>
-              <h3>Phase 1 范围</h3>
-              <p class="muted small">当前提交只做项目初始化、认证/知识库基座和基础镜像。</p>
+              <h3>阶段进度</h3>
+              <p class="muted small">Phase 1 已完成；Phase 2 接入爬取与 WS。</p>
             </div>
           </div>
           <ul class="checklist">
@@ -167,7 +170,7 @@ onMounted(load)
             <li class="done">注册/登录/验证码、JWT + 刷新令牌</li>
             <li class="done">知识库 schema/角色创建与删除</li>
             <li class="done">models / parser / node+playwright 基础镜像</li>
-            <li>Phase 2：爬取配方、Playwright Worker、WS 登录/验证码回传</li>
+            <li class="done">Phase 2：爬取配方、Playwright Worker、WS 登录/验证码回传</li>
             <li>Phase 3：章节解析、内容分析、pgvector + BM25、对话流</li>
           </ul>
         </section>

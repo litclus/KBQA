@@ -2,7 +2,7 @@
 
 面向网站/文档的知识库问答系统。目标形态是：自动爬取网站与文档，按章节构建知识库，pgvector + BM25 混合召回，Qwen3 重排，前端对话 + 后台管理。
 
-当前提交是 **Phase 1：项目初始化 + 基础镜像**，先把可安装、可构建、可扩展的骨架搭起来；爬取、内容分析和对话在后续阶段接入。
+当前已完成 **Phase 1（项目初始化 + 基础镜像）** 和 **Phase 2（爬取、WS 登录/验证码、文档发现、Nginx）**；内容分析与对话在 Phase 3 接入。
 
 ## 目录
 
@@ -21,7 +21,8 @@ KBQA/
   Services/
     models/                Qwen3-Embedding / Qwen3-Reranker（CPU 优先）
     parser/                pdfplumber PDF 布局解析（不做 OCR）
-  docker/                  app 镜像、基础镜像、compose、初始化 SQL
+  docker/                  app 镜像、基础镜像、compose、Nginx、初始化 SQL
+  fixtures/                Phase 2 爬取/登录/文档测试站点
   scripts/                 镜像构建 / 导出脚本
 ```
 
@@ -36,7 +37,9 @@ KBQA/
   - `kbqa/parser:local`：pdfplumber + pypdf，返回 PDF 页面/文字块/表格/书签。
   - `kbqa/node-playwright:local`：Node 22 + pnpm + Chromium（Docker Hub + npmmirror 下载浏览器）。
 - 应用镜像：`kbqa/app:local` 一个镜像，同一镜像用不同 command 起 api / ws / mcp / worker；Vue 静态产物由 API 的 Nitro 托管。
-- compose：ParadeDB（pgvector + pg_search）、Redis、models、parser、app。
+- Phase 2：爬取配方 API、Playwright Worker、Redis Streams、WS 实时截图/登录/验证码回传、文档发现与勾选、孤儿角色对账、内部 MCP。
+- Nginx 统一入口：`/` 与 `/api` → API，`/ws` → WS。
+- compose：ParadeDB（pgvector + pg_search）、Redis、models、parser、app、nginx。
 
 ## 快速开始（本机）
 
@@ -74,9 +77,11 @@ docker compose -f docker/compose.infra.yml up -d postgres redis
 
 ```bash
 docker compose -f docker/compose.yml up -d --build
-# web + api: http://localhost:3000
-# ws: ws://localhost:3001
+# Nginx 统一入口: http://localhost:8080
+# 直连调试: http://localhost:3000 / ws://localhost:3001
 ```
+
+Nginx 反代：`/` 和 `/api` → API，`/ws` → WS 网关。
 
 ## 基础镜像构建
 
@@ -137,9 +142,10 @@ docker compose -f docker/compose.yml up -d --build
 
 ## 后续路线
 
-- **Phase 2**：爬取配方、Playwright Worker、WS 登录/验证码回传、文档发现与勾选、schema 孤儿角色对账。
-- **Phase 3**：HTML/PDF/DOCX 章节树、PDF 表格、LLM 内容分析、章节切块、pgvector + pg_search BM25 + RRF + 重排、对话 SSE。
-- **Phase 4**：管理端爬取控制台、文档/召回调试、任务监控。
+- **Phase 3**：HTML/PDF/DOCX 章节树、pdfplumber 表格、LLM 内容分析、章节切块、pgvector + pg_search BM25 + RRF + 重排、对话 SSE。
+- **Phase 4**：文档/召回调试、任务监控、storageState 加密复用、更多管理端能力。
+
+Phase 2 详细范围与验证见 [docs/PHASE2.md](docs/PHASE2.md)。
 
 ## 许可
 

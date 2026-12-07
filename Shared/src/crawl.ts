@@ -46,7 +46,7 @@ export const crawlRecipeSchema = z.object({
     .default({}),
   auth: z
     .object({
-      mode: z.enum(['none', 'interactive', 'storageState']).default('none'),
+      mode: z.enum(['none', 'interactive', 'storageState']).default('interactive'),
       storageStateId: z.string().optional()
     })
     .default({}),

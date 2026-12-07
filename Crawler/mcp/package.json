@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@kbqa/shared": "workspace:*",
     "express": "^4.21.2",
     "ioredis": "^5.4.2",
     "pg": "^8.13.1",
