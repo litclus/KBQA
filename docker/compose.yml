@@ -1,0 +1,102 @@
+include:
+  - compose.infra.yml
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: docker/backend.Dockerfile
+    image: kbqa/api:local
+    env_file:
+      - ../.env
+    environment:
+      NODE_ENV: production
+      AUTO_MIGRATE: "true"
+      DATABASE_URL: postgres://kbqa:kbqa@postgres:5432/kbqa
+      APP_DATABASE_URL: postgres://kbqa_app:kbqa_app@postgres:5432/kbqa
+      REDIS_URL: redis://redis:6379
+      EMBEDDING_BASE_URL: http://models:8000/v1
+      RERANK_BASE_URL: http://models:8000/v1
+      PARSER_URL: http://parser:8001
+      ARTIFACTS_DIR: /data/artifacts
+    ports:
+      - "3000:3000"
+    volumes:
+      - artifacts:/data/artifacts
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      models:
+        condition: service_healthy
+    restart: unless-stopped
+
+  ws:
+    build:
+      context: ..
+      dockerfile: docker/ws.Dockerfile
+    image: kbqa/ws:local
+    environment:
+      WS_PORT: "3001"
+      REDIS_URL: redis://redis:6379
+    ports:
+      - "3001:3001"
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: ..
+      dockerfile: docker/crawler.Dockerfile
+    image: kbqa/crawler:local
+    env_file:
+      - ../.env
+    environment:
+      DATABASE_URL: postgres://kbqa:kbqa@postgres:5432/kbqa
+      APP_DATABASE_URL: postgres://kbqa_app:kbqa_app@postgres:5432/kbqa
+      REDIS_URL: redis://redis:6379
+      EMBEDDING_BASE_URL: http://models:8000/v1
+      RERANK_BASE_URL: http://models:8000/v1
+      PARSER_URL: http://parser:8001
+      ARTIFACTS_DIR: /data/artifacts
+    volumes:
+      - artifacts:/data/artifacts
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      parser:
+        condition: service_healthy
+    restart: unless-stopped
+
+  mcp:
+    build:
+      context: ..
+      dockerfile: docker/mcp.Dockerfile
+    image: kbqa/mcp:local
+    env_file:
+      - ../.env
+    environment:
+      MCP_PORT: "3002"
+    ports:
+      - "127.0.0.1:3002:3002"
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ..
+      dockerfile: docker/web.Dockerfile
+    image: kbqa/web:local
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+      - ws
+    restart: unless-stopped
+
+volumes:
+  artifacts:

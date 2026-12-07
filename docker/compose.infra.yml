@@ -1,0 +1,89 @@
+name: kbqa
+
+services:
+  postgres:
+    image: paradedb/paradedb:latest-pg17
+    environment:
+      POSTGRES_USER: kbqa
+      POSTGRES_PASSWORD: kbqa
+      POSTGRES_DB: kbqa
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    shm_size: 256mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kbqa -d kbqa"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    command:
+      [
+        "redis-server",
+        "--appendonly",
+        "yes",
+        "--maxmemory",
+        "256mb",
+        "--maxmemory-policy",
+        "volatile-lru"
+      ]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  models:
+    build:
+      context: ../Services/models
+      dockerfile: Dockerfile
+    image: kbqa/models:cpu
+    environment:
+      MODEL_ROOT: /models
+      MODEL_DTYPE: float32
+      TORCH_NUM_THREADS: "2"
+      PRELOAD_RERANKER: "0"
+    ports:
+      - "8000:8000"
+    mem_limit: 6g
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/healthz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+    restart: unless-stopped
+
+  parser:
+    build:
+      context: ../Services/parser
+      dockerfile: Dockerfile
+    image: kbqa/parser:local
+    ports:
+      - "8001:8001"
+    mem_limit: 1536m
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8001/healthz')\""
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:

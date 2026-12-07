@@ -1,0 +1,35 @@
+{
+  "name": "@kbqa/backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "preview": "nuxt preview",
+    "typecheck": "nuxt typecheck",
+    "migrate": "tsx scripts/migrate.ts",
+    "reconcile": "tsx scripts/reconcile.ts"
+  },
+  "dependencies": {
+    "@kbqa/shared": "workspace:*",
+    "@langchain/core": "latest",
+    "@langchain/openai": "latest",
+    "@node-rs/argon2": "^2.0.2",
+    "dotenv": "^16.4.7",
+    "h3": "^1.15.0",
+    "ioredis": "^5.4.2",
+    "jose": "^6.0.8",
+    "nuxt": "^4.0.0",
+    "pg": "^8.13.1",
+    "svg-captcha": "^1.4.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/pg": "^8.11.10",
+    "@types/svg-captcha": "^1.4.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

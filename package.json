@@ -1,0 +1,28 @@
+{
+  "name": "kbqa",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Knowledge-base QA with crawler, hybrid retrieval and section-aware ingestion",
+  "license": "MIT",
+  "packageManager": "pnpm@10.34.7",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev:api": "pnpm --filter @kbqa/backend dev",
+    "dev:web": "pnpm --filter @kbqa/web dev",
+    "dev:worker": "pnpm --filter @kbqa/crawler dev",
+    "dev:ws": "pnpm --filter @kbqa/ws dev",
+    "dev:mcp": "pnpm --filter @kbqa/mcp dev",
+    "build": "pnpm -r --if-present build",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "migrate": "pnpm --filter @kbqa/backend migrate",
+    "compose:infra": "docker compose -f docker/compose.infra.yml up -d",
+    "compose:down": "docker compose -f docker/compose.infra.yml down"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

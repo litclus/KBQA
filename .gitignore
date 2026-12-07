@@ -1,0 +1,30 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# builds
+.nuxt/
+.output/
+dist/
+.vite/
+*.tsbuildinfo
+
+# runtime data
+data/
+.env
+.env.*
+!.env.example
+*.log
+coverage/
+playwright-report/
+test-results/
+
+# local reference / nested repos
+.AGENTS/
+Frontend/chat-demo/
+
+# editors / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
