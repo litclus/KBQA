@@ -9,6 +9,7 @@
     "preview": "nuxt preview",
     "typecheck": "nuxt typecheck",
     "migrate": "tsx scripts/migrate.ts",
+    "migrate:rollback": "tsx scripts/migrate-rollback.ts",
     "reconcile": "tsx scripts/reconcile.ts",
     "eval": "tsx scripts/eval-worker.ts",
     "scheduler": "tsx scripts/scheduler.ts",

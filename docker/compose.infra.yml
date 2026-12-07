@@ -19,6 +19,9 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+    mem_limit: 1g
+    cpus: 2.0
+    pids_limit: 512
     restart: unless-stopped
 
   redis:
@@ -41,6 +44,9 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 128
     restart: unless-stopped
 
   models:
@@ -55,6 +61,8 @@ services:
       TORCH_NUM_THREADS: "2"
       PRELOAD_RERANKER: "0"
     mem_limit: 6g
+    cpus: 4.0
+    pids_limit: 512
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8000/healthz || exit 1"]
       interval: 10s

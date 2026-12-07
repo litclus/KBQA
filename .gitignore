@@ -30,6 +30,7 @@ Thumbs.db
 .vscode/
 
 logs/
+backups/
 
 
 docker/compose.override.yml

@@ -20,6 +20,10 @@
     "test:watch": "vitest",
     "e2e": "node scripts/e2e-smoke.mjs",
     "migrate": "pnpm --filter @kbqa/backend migrate",
+    "migrate:rollback": "pnpm --filter @kbqa/backend migrate:rollback",
+    "backup": "node scripts/backup.mjs",
+    "restore": "node scripts/restore.mjs",
+    "rotate:keys": "node scripts/rotate-keys.mjs",
     "compose:infra": "docker compose --env-file .env -f docker/compose.infra.yml up -d",
     "compose:down": "docker compose --env-file .env -f docker/compose.infra.yml down"
   },

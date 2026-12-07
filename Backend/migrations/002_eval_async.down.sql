@@ -1,0 +1,3 @@
+ALTER TABLE eval_runs DROP COLUMN IF EXISTS status;
+ALTER TABLE eval_runs DROP COLUMN IF EXISTS progress;
+ALTER TABLE eval_runs DROP COLUMN IF EXISTS error;

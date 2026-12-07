@@ -2,7 +2,7 @@
 
 面向网站/文档的知识库问答系统。目标形态是：自动爬取网站与文档，按章节构建知识库，pgvector + BM25 混合召回，Qwen3 重排，前端对话 + 后台管理。
 
-当前已完成 **Phase 1–9**，以及 **Phase 10（依赖图、推荐策略、告警恢复与多渠道、趋势范围）**。
+当前已完成 **Phase 1–11**，包括 Phase 10（依赖图、推荐策略、告警恢复与多渠道、趋势范围）和 Phase 11（备份恢复、迁移回滚、密钥轮换、资源限制、运维手册）。
 
 ## 目录
 
@@ -48,6 +48,7 @@ KBQA/
 - Phase 8：爬取任务页面级对比、评测检索策略覆盖、告警看板、API E2E 冒烟脚本。
 - Phase 9：任务页面/文档/章节依赖详情、指标样本与趋势图、Webhook 告警通知、评测策略扫描。
 - Phase 10：任务依赖图、策略自动推荐与应用、告警恢复通知与多渠道、趋势时间范围切换。
+- Phase 11：数据库备份恢复、迁移回滚文件、密钥轮换脚本、容器资源限制、Nginx 安全头、运维手册。
 - Nginx 统一入口：`/` 与 `/api` → app，`/ws` → app 的 WS 进程。
 - compose：ParadeDB（pgvector + pg_search）、Redis、models、app、parser、worker、nginx。
 
@@ -163,10 +164,9 @@ Nginx 反代：`/` 和 `/api` → API，`/ws` → WS 网关。
 
 ## 后续路线
 
-- **Phase 11**：生产加固（备份恢复、迁移回滚、密钥轮换、资源限制、部署升级文档）。
 - **Phase 12**：产品完善（前端交互、UI E2E、权限细化、多语言与通知渠道完善）。
 
-Phase 2–10 详细范围与验证见 `docs/PHASE2.md` … `docs/PHASE10.md`。
+Phase 2–11 详细范围与验证见 `docs/PHASE2.md` … `docs/PHASE11.md`，运维流程见 [docs/OPERATIONS.md](docs/OPERATIONS.md)。
 
 ## 许可
 

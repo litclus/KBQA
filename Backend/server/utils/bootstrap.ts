@@ -77,7 +77,7 @@ async function doBootstrap(): Promise<void> {
 
   const directory = migrationDir()
   const files = readdirSync(directory)
-    .filter((file) => file.endsWith('.sql'))
+    .filter((file) => file.endsWith('.sql') && !file.endsWith('.down.sql'))
     .sort()
   for (const file of files) {
     const sql = readFileSync(resolve(directory, file), 'utf8')
