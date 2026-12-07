@@ -28,3 +28,6 @@ Frontend/chat-demo/
 Thumbs.db
 .idea/
 .vscode/
+
+logs/
+
