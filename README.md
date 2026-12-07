@@ -154,6 +154,7 @@ Nginx 反代：`/` 和 `/api` → API，`/ws` → WS 网关。
 - `APP_DATABASE_URL`：API/Worker 运行时连接。
 - `JWT_SECRET` / `SESSION_SECRET`：生产必须替换。
 - `EMBEDDING_BASE_URL` / `RERANK_BASE_URL`：默认指向 models 容器 `/v1`。
+- `GLOBAL_RERANK_CANDIDATES`：跨库检索合并后送入重排的候选数，默认 40。
 - `PARSER_URL`：默认 `http://parser:8001`。
 - `ANALYSIS_*`：章节内容分析开关与并发。
 - `CACHE_ENABLED` / `RETRIEVAL_CACHE_TTL` / `ANSWER_CACHE_TTL`：检索与答案缓存。

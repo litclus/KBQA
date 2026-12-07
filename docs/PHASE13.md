@@ -17,6 +17,7 @@ Content-Type: application/json
 - 单次查询只做一次 embedding。
 - 各 KB 并行执行 `searchKb`，保留各自的章节、URL、页码和分数。
 - 合并后按分数排序、去重，再做一次全局 rerank。
+- 全局 rerank 候选数由 `GLOBAL_RERANK_CANDIDATES` 控制（默认 40）。
 - 返回结果带 `kbId`、`kbName`，便于前端标识来源。
 
 响应：
