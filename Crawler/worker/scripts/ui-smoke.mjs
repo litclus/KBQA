@@ -41,6 +41,7 @@ async function main() {
     for (const text of ['系统状态', '告警', '指标趋势', '知识库配置', 'API Key']) {
       check(`card: ${text}`, await page.getByText(text, { exact: false }).first().isVisible())
     }
+    check('cross-kb search toggle', await page.getByText('跨全部知识库').first().isVisible())
 
     const name = `UI E2E ${Date.now().toString(36)}`
     const createCard = page.locator('.card', { hasText: '创建知识库' }).first()

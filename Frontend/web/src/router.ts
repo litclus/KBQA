@@ -1,18 +1,14 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from './stores/auth'
-import Login from './views/Login.vue'
-import Register from './views/Register.vue'
-import Chat from './views/Chat.vue'
-import Admin from './views/Admin.vue'
 
 const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', redirect: '/chat' },
-    { path: '/login', component: Login, meta: { public: true } },
-    { path: '/register', component: Register, meta: { public: true } },
-    { path: '/chat', component: Chat },
-    { path: '/admin', component: Admin, meta: { admin: true } }
+    { path: '/login', component: () => import('./views/Login.vue'), meta: { public: true } },
+    { path: '/register', component: () => import('./views/Register.vue'), meta: { public: true } },
+    { path: '/chat', component: () => import('./views/Chat.vue') },
+    { path: '/admin', component: () => import('./views/Admin.vue'), meta: { admin: true } }
   ]
 })
 

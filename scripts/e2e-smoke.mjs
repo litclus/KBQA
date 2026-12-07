@@ -138,6 +138,18 @@ async function main() {
       `${metrics.status}`
     )
 
+    const globalSearch = await request('/api/search', {
+      method: 'POST',
+      body: { query: 'E2E global search', limit: 5 }
+    })
+    check(
+      'global search',
+      globalSearch.status === 200 &&
+        Array.isArray(globalSearch.body?.hits) &&
+        Array.isArray(globalSearch.body?.kbs),
+      `${globalSearch.status}`
+    )
+
     const alerts = await request('/api/admin/alerts')
     check('alerts', alerts.status === 200 && Array.isArray(alerts.body?.alerts))
   } finally {

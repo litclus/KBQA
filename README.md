@@ -2,7 +2,7 @@
 
 面向网站/文档的知识库问答系统。目标形态是：自动爬取网站与文档，按章节构建知识库，pgvector + BM25 混合召回，Qwen3 重排，前端对话 + 后台管理。
 
-当前已完成 **Phase 1–12**，覆盖爬取、章节解析、混合检索、对话、异步评测、运维加固和 UI E2E。
+当前已完成 **Phase 1–13**，覆盖爬取、章节解析、混合检索、对话、异步评测、跨库检索、运维加固和 UI E2E。
 
 ## 目录
 
@@ -50,6 +50,7 @@ KBQA/
 - Phase 10：任务依赖图、策略自动推荐与应用、告警恢复通知与多渠道、趋势时间范围切换。
 - Phase 11：数据库备份恢复、迁移回滚文件、密钥轮换脚本、容器资源限制、Nginx 安全头、运维手册。
 - Phase 12：全局 Toast、API Key scope 选择、回答语言、告警渠道格式、Playwright UI E2E、SPA 路由修复。
+- Phase 13：跨知识库检索 API 与前端开关、登录/注册/聊天/管理端路由懒加载。
 - Nginx 统一入口：`/` 与 `/api` → app，`/ws` → app 的 WS 进程。
 - compose：ParadeDB（pgvector + pg_search）、Redis、models、app、parser、worker、nginx。
 
@@ -165,14 +166,14 @@ Nginx 反代：`/` 和 `/api` → API，`/ws` → WS 网关。
 
 ## 后续路线
 
-Phase 1–12 已全部完成，没有强制阶段。后续按需维护，可优先考虑：
+Phase 1–13 已完成，没有强制阶段。后续按需维护，可优先考虑：
 
 - SSO / OIDC 登录
 - 扫描版 PDF OCR
-- 跨知识库检索
-- 前端路由级代码分割与更细的移动端适配
+- 跨知识库对话（不仅是检索）
+- 前端更细粒度的组件级懒加载与移动端适配
 
-Phase 2–12 详细范围与验证见 `docs/PHASE2.md` … `docs/PHASE12.md`，运维流程见 [docs/OPERATIONS.md](docs/OPERATIONS.md)。
+Phase 2–13 详细范围与验证见 `docs/PHASE2.md` … `docs/PHASE13.md`，运维流程见 [docs/OPERATIONS.md](docs/OPERATIONS.md)。
 
 ## 许可
 
