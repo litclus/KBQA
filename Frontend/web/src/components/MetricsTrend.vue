@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '../lib/api'
 
 interface Sample {
@@ -11,6 +11,7 @@ interface Sample {
 }
 
 const samples = ref<Sample[]>([])
+const hours = ref(24)
 const loading = ref(false)
 const error = ref('')
 
@@ -18,7 +19,9 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const result = await api<{ samples: Sample[] }>('/admin/metrics/history?hours=24&limit=240')
+    const result = await api<{ samples: Sample[] }>(
+      `/admin/metrics/history?hours=${hours.value}&limit=240`
+    )
     samples.value = result.samples
   } catch {
     error.value = '加载趋势失败'
@@ -73,6 +76,7 @@ const lastTime = computed(() =>
     : ''
 )
 
+watch(hours, load)
 onMounted(load)
 </script>
 
@@ -81,9 +85,21 @@ onMounted(load)
     <div class="card-head">
       <div>
         <h3>指标趋势</h3>
-        <p class="muted small">最近 24 小时队列积压与运行中任务，来自 metric_samples 采样。</p>
+        <p class="muted small">最近 {{ hours }} 小时的队列积压与运行中任务，来自 metric_samples 采样。</p>
       </div>
-      <button class="button ghost" :disabled="loading" @click="load">刷新</button>
+      <div class="row-actions">
+        <label class="field">
+          <span>时间范围</span>
+          <select v-model.number="hours">
+            <option :value="1">1 小时</option>
+            <option :value="6">6 小时</option>
+            <option :value="24">24 小时</option>
+            <option :value="72">3 天</option>
+            <option :value="168">7 天</option>
+          </select>
+        </label>
+        <button class="button ghost" :disabled="loading" @click="load">刷新</button>
+      </div>
     </div>
 
     <p v-if="error" class="notice error">{{ error }}</p>

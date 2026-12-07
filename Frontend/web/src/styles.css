@@ -1369,3 +1369,27 @@ textarea {
   stroke-width: 1;
 }
 
+.pipeline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+
+.pipeline-node {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 72px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel-2);
+}
+
+.pipeline-arrow {
+  color: var(--muted);
+  font-size: 14px;
+}
+

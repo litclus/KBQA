@@ -2,7 +2,7 @@
 
 面向网站/文档的知识库问答系统。目标形态是：自动爬取网站与文档，按章节构建知识库，pgvector + BM25 混合召回，Qwen3 重排，前端对话 + 后台管理。
 
-当前已完成 **Phase 1（项目初始化 + 基础镜像）**、**Phase 2（爬取、WS 登录/验证码、文档发现、Nginx）**、**Phase 3（章节解析、内容分析、混合召回、对话）**、**Phase 4（缓存、降级、召回调试、系统监控、登录态复用）**、**Phase 5（成员、API Key、审计、评测、KB 配置）**、**Phase 6（评测异步化、统一错误码与分页）**、**Phase 7（定时爬取、任务重放、评测对比、按 KB 生成配置、指标导出）**、**Phase 8（任务对比、检索策略实验、告警看板、E2E 冒烟）** 和 **Phase 9（任务依赖详情、指标趋势、告警通知、策略扫描）**。
+当前已完成 **Phase 1–9**，以及 **Phase 10（依赖图、推荐策略、告警恢复与多渠道、趋势范围）**。
 
 ## 目录
 
@@ -47,6 +47,7 @@ KBQA/
 - Phase 7：爬取目标定时调度、任务重放、评测运行对比、按 KB 覆盖生成参数/提示词、Prometheus 指标。
 - Phase 8：爬取任务页面级对比、评测检索策略覆盖、告警看板、API E2E 冒烟脚本。
 - Phase 9：任务页面/文档/章节依赖详情、指标样本与趋势图、Webhook 告警通知、评测策略扫描。
+- Phase 10：任务依赖图、策略自动推荐与应用、告警恢复通知与多渠道、趋势时间范围切换。
 - Nginx 统一入口：`/` 与 `/api` → app，`/ws` → app 的 WS 进程。
 - compose：ParadeDB（pgvector + pg_search）、Redis、models、app、parser、worker、nginx。
 
@@ -162,9 +163,10 @@ Nginx 反代：`/` 和 `/api` → API，`/ws` → WS 网关。
 
 ## 后续路线
 
-- **Phase 10**：任务依赖图可视化、策略扫描自动推荐、告警恢复通知与多渠道、指标看板时间范围切换。
+- **Phase 11**：生产加固（备份恢复、迁移回滚、密钥轮换、资源限制、部署升级文档）。
+- **Phase 12**：产品完善（前端交互、UI E2E、权限细化、多语言与通知渠道完善）。
 
-Phase 2 / 3 / 4 / 5 / 6 / 7 / 8 / 9 详细范围与验证见 [docs/PHASE2.md](docs/PHASE2.md)、[docs/PHASE3.md](docs/PHASE3.md)、[docs/PHASE4.md](docs/PHASE4.md)、[docs/PHASE5.md](docs/PHASE5.md)、[docs/PHASE6.md](docs/PHASE6.md)、[docs/PHASE7.md](docs/PHASE7.md)、[docs/PHASE8.md](docs/PHASE8.md)、[docs/PHASE9.md](docs/PHASE9.md)。
+Phase 2–10 详细范围与验证见 `docs/PHASE2.md` … `docs/PHASE10.md`。
 
 ## 许可
 

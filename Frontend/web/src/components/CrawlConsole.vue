@@ -575,6 +575,32 @@ void loadJobs()
             {{ jobDetail.summary.sections }} · 切块 {{ jobDetail.summary.chunks }}
           </span>
         </div>
+        <div class="pipeline">
+          <div class="pipeline-node">
+            <span class="muted small">任务</span>
+            <strong>{{ jobDetail.job.status }}</strong>
+          </div>
+          <span class="pipeline-arrow">→</span>
+          <div class="pipeline-node">
+            <span class="muted small">页面</span>
+            <strong>{{ jobDetail.summary.pages }}</strong>
+          </div>
+          <span class="pipeline-arrow">→</span>
+          <div class="pipeline-node">
+            <span class="muted small">文档</span>
+            <strong>{{ jobDetail.summary.documents }}</strong>
+          </div>
+          <span class="pipeline-arrow">→</span>
+          <div class="pipeline-node">
+            <span class="muted small">章节</span>
+            <strong>{{ jobDetail.summary.sections }}</strong>
+          </div>
+          <span class="pipeline-arrow">→</span>
+          <div class="pipeline-node">
+            <span class="muted small">切块</span>
+            <strong>{{ jobDetail.summary.chunks }}</strong>
+          </div>
+        </div>
         <p class="muted small">
           页面状态：
           <span v-for="(count, name) in jobDetail.summary.byStatus" :key="name" class="badge">

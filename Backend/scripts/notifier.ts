@@ -2,7 +2,12 @@ import { config } from 'dotenv'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Redis } from 'ioredis'
-import { computeAlerts } from '../server/utils/alerts'
+import {
+  diffAlerts,
+  toAlertState,
+  type AlertStateItem
+} from '../server/utils/alert-diff'
+import { computeAlerts, type Alert } from '../server/utils/alerts'
 import { closeDb } from '../server/utils/db'
 import { env, intEnv } from '../server/utils/env'
 
@@ -12,55 +17,99 @@ config({ path: resolve(here, '../../.env') })
 const redis = new Redis(env('REDIS_URL', 'redis://localhost:6379'), {
   maxRetriesPerRequest: null
 })
-const webhook = env('ALERT_WEBHOOK_URL')
+
+const webhooks = [env('ALERT_WEBHOOK_URL'), ...env('ALERT_WEBHOOK_URLS').split(',')]
+  .map((url) => url.trim())
+  .filter(Boolean)
 const intervalSeconds = Math.max(15, intEnv('ALERT_CHECK_SECONDS', 60))
 const cooldownSeconds = Math.max(60, intEnv('ALERT_COOLDOWN_SECONDS', 3600))
+const stateKey = 'kbqa:alert:state'
 
 let stopping = false
 
-async function tick() {
-  if (!webhook) return
-  const report = await computeAlerts()
-  if (!report.alerts.length) return
-
-  const fresh = []
-  for (const alert of report.alerts) {
-    const key = `kbqa:alert:notified:${alert.id}`
-    const claimed = await redis.set(key, '1', 'EX', cooldownSeconds, 'NX')
-    if (claimed === 'OK') fresh.push(alert)
+function parseState(raw: Record<string, string>): Record<string, AlertStateItem> {
+  const state: Record<string, AlertStateItem> = {}
+  for (const [id, value] of Object.entries(raw)) {
+    try {
+      state[id] = JSON.parse(value) as AlertStateItem
+    } catch {
+      state[id] = { title: id, severity: 'warning' }
+    }
   }
-  if (!fresh.length) return
+  return state
+}
 
-  const text = fresh
-    .map((alert) => `[${alert.severity}] ${alert.title}：${alert.detail}`)
-    .join('\n')
-  try {
-    const response = await fetch(webhook, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        text,
-        status: report.status,
-        alerts: fresh,
-        checkedAt: report.checkedAt
-      }),
-      signal: AbortSignal.timeout(10_000)
-    })
-    if (!response.ok) throw new Error(`webhook returned ${response.status}`)
-    console.log(`[notifier] sent ${fresh.length} alert(s)`)
-  } catch (error) {
-    for (const alert of fresh) {
+async function send(url: string, payload: unknown) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(10_000)
+  })
+  if (!response.ok) throw new Error(`webhook ${url} returned ${response.status}`)
+}
+
+async function tick() {
+  if (!webhooks.length) return
+  const report = await computeAlerts()
+  const previous = parseState(await redis.hgetall(stateKey))
+  const { fresh, recovered } = diffAlerts(previous, report.alerts)
+
+  const claimed: Alert[] = []
+  for (const alert of fresh) {
+    const claimedOk = await redis.set(
+      `kbqa:alert:notified:${alert.id}`,
+      '1',
+      'EX',
+      cooldownSeconds,
+      'NX'
+    )
+    if (claimedOk === 'OK') claimed.push(alert)
+  }
+
+  const lines = [
+    ...claimed.map((alert) => `[${alert.severity}] ${alert.title}：${alert.detail}`),
+    ...recovered.map((alert) => `[recovered] ${alert.title} 已恢复`)
+  ]
+  if (!lines.length) return
+
+  const payload = {
+    text: lines.join('\n'),
+    status: report.status,
+    alerts: claimed,
+    recovered: recovered.map((alert) => alert.id),
+    checkedAt: report.checkedAt
+  }
+
+  const results = await Promise.allSettled(webhooks.map((url) => send(url, payload)))
+  const delivered = results.filter((result) => result.status === 'fulfilled').length
+  if (!delivered) {
+    for (const alert of claimed) {
       await redis.del(`kbqa:alert:notified:${alert.id}`).catch(() => undefined)
     }
-    throw error
+    throw new Error('all alert webhooks failed')
   }
+  if (delivered < results.length) {
+    console.warn(`[notifier] delivered to ${delivered}/${results.length} webhook(s)`)
+  }
+
+  await redis.del(stateKey)
+  const state: Record<string, string> = {}
+  for (const [id, value] of Object.entries(toAlertState(report.alerts))) {
+    state[id] = JSON.stringify(value)
+  }
+  if (Object.keys(state).length) await redis.hset(stateKey, state)
+  console.log(
+    `[notifier] sent ${claimed.length} new, ${recovered.length} recovered, ` +
+      `${delivered}/${results.length} channel(s)`
+  )
 }
 
 async function loop() {
-  if (!webhook) {
-    console.log('[notifier] ALERT_WEBHOOK_URL not configured; notifications disabled')
+  if (!webhooks.length) {
+    console.log('[notifier] no ALERT_WEBHOOK_URL(S) configured; notifications disabled')
   } else {
-    console.log(`[notifier] checking every ${intervalSeconds}s`)
+    console.log(`[notifier] checking every ${intervalSeconds}s on ${webhooks.length} channel(s)`)
   }
   while (!stopping) {
     try {

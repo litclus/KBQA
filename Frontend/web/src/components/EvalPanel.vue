@@ -45,6 +45,8 @@ const overrideCandidateLimit = ref<number | null>(null)
 const compareBase = ref('')
 const compareTarget = ref('')
 const comparison = ref<EvalComparison | null>(null)
+const recommendation = ref<Recommendation | null>(null)
+const applying = ref(false)
 const comparing = ref(false)
 const sweeping = ref(false)
 const sweepNotice = ref('')
@@ -67,6 +69,16 @@ interface EvalComparison {
   }>
 }
 
+interface Recommendation {
+  runId: string
+  k: number
+  total: number
+  hitAtK: number
+  hitRate: number
+  settings: Record<string, unknown>
+  createdAt: string
+}
+
 async function load() {
   if (!selectedKbId.value) return
   try {
@@ -79,8 +91,39 @@ async function load() {
     const done = runResult.runs.filter((item) => item.status === 'done')
     if (!compareTarget.value && done[0]) compareTarget.value = done[0].id
     if (!compareBase.value && done[1]) compareBase.value = done[1].id
+    void loadRecommendation()
   } catch (err) {
     error.value = err instanceof ApiError ? err.message : '加载评测失败'
+  }
+}
+
+async function loadRecommendation() {
+  if (!selectedKbId.value) return
+  try {
+    const result = await api<{ recommendation: Recommendation | null }>(
+      `/kbs/${selectedKbId.value}/eval-runs/recommendation`
+    )
+    recommendation.value = result.recommendation
+  } catch {
+    recommendation.value = null
+  }
+}
+
+async function applyRecommendation() {
+  if (!recommendation.value) return
+  applying.value = true
+  error.value = ''
+  sweepNotice.value = ''
+  try {
+    await api(`/kbs/${selectedKbId.value}/settings`, {
+      method: 'PATCH',
+      body: JSON.stringify(recommendation.value.settings)
+    })
+    sweepNotice.value = `已应用推荐策略：${JSON.stringify(recommendation.value.settings)}`
+  } catch (err) {
+    error.value = err instanceof ApiError ? err.message : '应用推荐失败'
+  } finally {
+    applying.value = false
   }
 }
 
@@ -181,6 +224,7 @@ async function sweep() {
           best.settings ?? {}
         )}`
       : '扫描完成，但没有成功的运行。'
+    void loadRecommendation()
   } catch (err) {
     error.value = err instanceof ApiError ? err.message : '策略扫描失败'
   } finally {
@@ -199,6 +243,7 @@ async function removeCase(item: EvalCase) {
 
 watch(selectedKbId, () => {
   comparison.value = null
+  recommendation.value = null
   compareBase.value = ''
   compareTarget.value = ''
   void load()
@@ -291,6 +336,23 @@ onMounted(load)
     </div>
 
     <p v-if="sweepNotice" class="notice">{{ sweepNotice }}</p>
+
+    <div v-if="recommendation" class="eval-run">
+      <div class="eval-run-head">
+        <strong>
+          推荐策略 Hit@{{ recommendation.k }}
+          {{ Math.round(recommendation.hitRate * 100) }}%
+        </strong>
+        <span class="muted small">
+          {{ recommendation.hitAtK }}/{{ recommendation.total }} ·
+          {{ new Date(recommendation.createdAt).toLocaleString() }}
+        </span>
+      </div>
+      <p class="muted small">策略：{{ JSON.stringify(recommendation.settings) }}</p>
+      <button class="button ghost" :disabled="applying" @click="applyRecommendation">
+        {{ applying ? '应用中…' : '应用到 KB' }}
+      </button>
+    </div>
 
     <div v-if="runs.length" class="eval-runs">
       <div v-for="run in runs.slice(0, 3)" :key="run.id" class="eval-run">
