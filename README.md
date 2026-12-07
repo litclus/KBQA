@@ -2,7 +2,7 @@
 
 面向网站/文档的知识库问答系统。目标形态是：自动爬取网站与文档，按章节构建知识库，pgvector + BM25 混合召回，Qwen3 重排，前端对话 + 后台管理。
 
-当前已完成 **Phase 1（项目初始化 + 基础镜像）**、**Phase 2（爬取、WS 登录/验证码、文档发现、Nginx）** 和 **Phase 3（章节解析、内容分析、混合召回、对话）**。
+当前已完成 **Phase 1（项目初始化 + 基础镜像）**、**Phase 2（爬取、WS 登录/验证码、文档发现、Nginx）**、**Phase 3（章节解析、内容分析、混合召回、对话）** 和 **Phase 4（缓存、降级、召回调试、系统监控、登录态复用）**。
 
 ## 目录
 
@@ -41,6 +41,7 @@ KBQA/
   - `kbqa/parser:local`：pdfplumber + pypdf。
 - Phase 2：爬取配方 API、Playwright Worker、Redis Streams、WS 实时截图/登录/验证码回传、文档发现与勾选、孤儿角色对账、内部 MCP。
 - Phase 3：HTML/PDF/DOCX 章节树、pdfplumber 表格、LLM 内容分析、章节切块、Qwen3 embedding、pgvector + BM25 + RRF + rerank、对话 SSE、文档列表。
+- Phase 4：检索/答案缓存、rerank 与 BM25 降级、召回调试、队列/健康监控、storageState AES-256-GCM 加密复用。
 - Nginx 统一入口：`/` 与 `/api` → app，`/ws` → app 的 WS 进程。
 - compose：ParadeDB（pgvector + pg_search）、Redis、models、app、parser、worker、nginx。
 
@@ -146,13 +147,15 @@ Nginx 反代：`/` 和 `/api` → API，`/ws` → WS 网关。
 - `EMBEDDING_BASE_URL` / `RERANK_BASE_URL`：默认指向 models 容器 `/v1`。
 - `PARSER_URL`：默认 `http://parser:8001`。
 - `ANALYSIS_*`：章节内容分析开关与并发。
+- `CACHE_ENABLED` / `RETRIEVAL_CACHE_TTL` / `ANSWER_CACHE_TTL`：检索与答案缓存。
+- `STATE_ENC_KEY` / `STATE_TTL_DAYS`：Playwright 登录状态加密密钥与有效期。
 - `MCP_TOKEN`：内部 MCP Bearer 令牌。
 
 ## 后续路线
 
-- **Phase 4**：召回调试面板、任务监控、storageState 加密复用、更多管理端能力、缓存与降级策略。
+- **Phase 5**：成员/API Key 管理、截图与任务审计、更多评测集、按 KB 的配置覆盖。
 
-Phase 2 / 3 详细范围与验证见 [docs/PHASE2.md](docs/PHASE2.md)、[docs/PHASE3.md](docs/PHASE3.md)。
+Phase 2 / 3 / 4 详细范围与验证见 [docs/PHASE2.md](docs/PHASE2.md)、[docs/PHASE3.md](docs/PHASE3.md)、[docs/PHASE4.md](docs/PHASE4.md)。
 
 ## 许可
 

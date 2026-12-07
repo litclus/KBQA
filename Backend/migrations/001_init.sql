@@ -141,3 +141,12 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS audit_logs_created_idx ON audit_logs(created_at DESC);
+
+CREATE TABLE IF NOT EXISTS crawl_states (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  target_id uuid NOT NULL UNIQUE REFERENCES crawl_targets(id) ON DELETE CASCADE,
+  encrypted_state text NOT NULL,
+  expires_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);

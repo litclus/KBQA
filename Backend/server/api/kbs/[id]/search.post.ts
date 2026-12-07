@@ -1,8 +1,11 @@
+import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { defineEventHandler, getRouterParam, readBody } from 'h3'
 import { assertSameOrigin, requireUser } from '../../../utils/auth'
 import { requireKbRole } from '../../../utils/kb'
 import { embedQuery, rerank, searchKb } from '../../../utils/rag'
+import { getJson, getKbVersion, setJson } from '../../../utils/redis'
+import { env, intEnv } from '../../../utils/env'
 import { parseInput } from '../../../utils/validate'
 
 const inputSchema = z.object({ query: z.string().min(1).max(2000) })
@@ -14,11 +17,26 @@ export default defineEventHandler(async (event) => {
   if (!kbId) throw new Error('missing kb id')
   const kb = await requireKbRole(user, kbId, ['owner', 'editor', 'viewer'])
   const input = parseInput(inputSchema, await readBody(event))
+  const cacheEnabled = env('CACHE_ENABLED', 'true') !== 'false'
+  const cacheKey = cacheEnabled
+    ? `kbqa:search:${kb.id}:${await getKbVersion(kb.id)}:${createHash('sha1')
+        .update(input.query.trim().toLowerCase())
+        .digest('hex')}`
+    : ''
+  if (cacheKey) {
+    const cached = await getJson<{
+      elapsedMs: number
+      candidates: number
+      hits: Array<Record<string, unknown>>
+    }>(cacheKey).catch(() => null)
+    if (cached) return { ...cached, query: input.query, cached: true }
+  }
+
   const started = performance.now()
   const vector = await embedQuery(input.query)
   const candidates = await searchKb(kb, input.query, vector)
   const hits = await rerank(input.query, candidates)
-  return {
+  const payload = {
     query: input.query,
     elapsedMs: Math.round(performance.now() - started),
     candidates: candidates.length,
@@ -27,4 +45,8 @@ export default defineEventHandler(async (event) => {
       content: hit.content.slice(0, 1000)
     }))
   }
+  if (cacheKey) {
+    await setJson(cacheKey, payload, intEnv('RETRIEVAL_CACHE_TTL', 300)).catch(() => undefined)
+  }
+  return { ...payload, cached: false }
 })

@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto'
 import type { Kb, Source } from '@kbqa/shared'
 import { withKb } from './db'
 import { env, intEnv } from './env'
+import { getJson, getKbVersion, setJson } from './redis'
 
 interface SearchRow {
   id: string
@@ -48,6 +50,17 @@ function vectorLiteral(vector: number[]): string {
 }
 
 export async function searchKb(kb: Kb, query: string, vector: number[]): Promise<SearchHit[]> {
+  const cacheEnabled = env('CACHE_ENABLED', 'true') !== 'false'
+  const cacheKey = cacheEnabled
+    ? `kbqa:retrieval:${kb.id}:${await getKbVersion(kb.id)}:${createHash('sha1')
+        .update(query.trim().toLowerCase())
+        .digest('hex')}`
+    : ''
+  if (cacheEnabled) {
+    const cached = await getJson<SearchHit[]>(cacheKey).catch(() => null)
+    if (cached) return cached
+  }
+
   const candidateLimit = intEnv('RETRIEVAL_CANDIDATES', 50)
   const result = await withKb({ schemaName: kb.schemaName, roleName: kb.roleName }, async (client) => {
     try {
@@ -96,7 +109,7 @@ export async function searchKb(kb: Kb, query: string, vector: number[]): Promise
     }
   })
 
-  return result.rows.map((row) => ({
+  const hits = result.rows.map((row) => ({
     chunkId: row.id,
     documentId: row.document_id,
     title: row.title,
@@ -107,6 +120,10 @@ export async function searchKb(kb: Kb, query: string, vector: number[]): Promise
     content: row.content,
     score: Number(row.score)
   }))
+  if (cacheEnabled) {
+    await setJson(cacheKey, hits, intEnv('RETRIEVAL_CACHE_TTL', 300)).catch(() => undefined)
+  }
+  return hits
 }
 
 export async function rerank(query: string, hits: SearchHit[]): Promise<SearchHit[]> {

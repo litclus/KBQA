@@ -10,6 +10,7 @@ import {
   chromium,
   type Browser,
   type BrowserContext,
+  type BrowserContextOptions,
   type Locator,
   type Page
 } from 'playwright'
@@ -20,10 +21,11 @@ import {
   type CrawlRecipe,
   type DocCandidate
 } from '@kbqa/shared'
-import { ARTIFACTS_DIR, CRAWL_USER_AGENT } from './env'
+import { ARTIFACTS_DIR, CRAWL_USER_AGENT, intEnv } from './env'
 import { enqueueIngest, EventBus } from './events'
 import { InputReader, sleep } from './input'
-import { insertPage, loadJob, pool, setJobStatus } from './db'
+import { insertPage, loadCrawlState, loadJob, pool, saveCrawlState, setJobStatus } from './db'
+import { decryptState, encryptState } from './state'
 
 class CancelledError extends Error {
   constructor() {
@@ -372,10 +374,23 @@ export async function runCrawl(jobId: string, redis: import('ioredis').Redis): P
       headless: true,
       args: ['--no-sandbox', '--disable-dev-shm-usage']
     })
+    let storageState: unknown = undefined
+    if (recipe.auth.mode === 'storageState' && job.target_id) {
+      const saved = await loadCrawlState(job.target_id)
+      if (saved) {
+        try {
+          storageState = decryptState(saved.encrypted)
+        } catch (error) {
+          console.warn('[crawler] cannot decrypt storageState; falling back to interactive login', error)
+        }
+      }
+    }
+
     context = await browser.newContext({
       userAgent: recipe.userAgent || CRAWL_USER_AGENT,
       viewport: { width: 1366, height: 900 },
-      ignoreHTTPSErrors: true
+      ignoreHTTPSErrors: true,
+      storageState: storageState as BrowserContextOptions['storageState']
     })
     const page = await context.newPage()
 
@@ -465,6 +480,19 @@ export async function runCrawl(jobId: string, redis: import('ioredis').Redis): P
           }
           await bus.emit({ type: 'job.paused', reason: '等待登录' })
           await handleAuth(page, jobId, bus, input)
+          if (recipe.auth.mode === 'storageState' && job.target_id) {
+            try {
+              const state = await page.context().storageState()
+              await saveCrawlState(job.target_id, encryptState(state), intEnv('STATE_TTL_DAYS', 7))
+              await bus.emit({ type: 'log', level: 'info', message: '登录状态已加密保存' })
+            } catch (error) {
+              await bus.emit({
+                type: 'log',
+                level: 'warn',
+                message: `登录状态保存失败：${error instanceof Error ? error.message : error}`
+              })
+            }
+          }
         }
 
         const screenshot = artifactUrl(

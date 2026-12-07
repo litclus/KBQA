@@ -5,6 +5,8 @@ import { useAuthStore } from '../stores/auth'
 import { api, ApiError } from '../lib/api'
 import CrawlConsole from '../components/CrawlConsole.vue'
 import DocumentList from '../components/DocumentList.vue'
+import SearchDebug from '../components/SearchDebug.vue'
+import SystemStatus from '../components/SystemStatus.vue'
 
 const auth = useAuthStore()
 const kbs = ref<Kb[]>([])
@@ -156,6 +158,10 @@ onMounted(load)
             <p v-if="!kbs.length" class="muted pad">还没有知识库。</p>
           </div>
         </section>
+
+        <SystemStatus />
+
+        <SearchDebug :kbs="kbs" />
 
         <CrawlConsole :kbs="kbs" />
 

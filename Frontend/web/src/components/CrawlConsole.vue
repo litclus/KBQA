@@ -16,6 +16,7 @@ const selectedKbId = ref(props.kbs[0]?.id ?? '')
 const seedUrl = ref('')
 const maxPages = ref(20)
 const confirmDocs = ref(true)
+const rememberLogin = ref(false)
 const targets = ref<CrawlTarget[]>([])
 const jobs = ref<CrawlJob[]>([])
 const jobId = ref('')
@@ -86,7 +87,7 @@ function recipeFor(url: string) {
     maxDepth: 2,
     delayMs: 300,
     waitUntil: 'networkidle',
-    auth: { mode: 'interactive' },
+    auth: { mode: rememberLogin.value ? 'storageState' : 'interactive' },
     documentPolicy: {
       discover: true,
       autoInclude: false,
@@ -302,6 +303,10 @@ void loadJobs()
       <label class="checkline">
         <input v-model="confirmDocs" type="checkbox" />
         发现文档时询问
+      </label>
+      <label class="checkline" title="首次需人工登录；states 加密保存 7 天">
+        <input v-model="rememberLogin" type="checkbox" />
+        复用登录状态
       </label>
       <button class="button primary" :disabled="busy || !selectedKb" @click="createTarget">
         创建目标

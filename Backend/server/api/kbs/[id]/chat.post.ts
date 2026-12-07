@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { chatRequestSchema, type Source } from '@kbqa/shared'
 import { ChatOpenAI } from '@langchain/openai'
 import { HumanMessage, SystemMessage } from '@langchain/core/messages'
@@ -7,7 +7,8 @@ import { appPool } from '../../../utils/db'
 import { assertSameOrigin, requireUser } from '../../../utils/auth'
 import { env, intEnv } from '../../../utils/env'
 import { requireKbRole } from '../../../utils/kb'
-import { buildPrompt, embedQuery, rerank, searchKb, type SearchHit } from '../../../utils/rag'
+import { buildPrompt, embedQuery, rerank, searchKb } from '../../../utils/rag'
+import { getJson, getKbVersion, setJson } from '../../../utils/redis'
 import { parseInput } from '../../../utils/validate'
 
 interface SessionRow {
@@ -92,6 +93,34 @@ export default defineEventHandler(async (event) => {
       .map((message) => `${message.role === 'user' ? '用户' : '助手'}：${message.content}`)
       .join('\n')
 
+    const cacheEnabled = env('CACHE_ENABLED', 'true') !== 'false'
+    const cacheKey =
+      cacheEnabled && !history
+        ? `kbqa:answer:${kb.id}:${await getKbVersion(kb.id)}:${createHash('sha1')
+            .update(input.message.trim().toLowerCase())
+            .digest('hex')}`
+        : ''
+    if (cacheKey) {
+      const cached = await getJson<{ answer: string; sources: Source[] }>(cacheKey).catch(() => null)
+      if (cached) {
+        const sources = cached.sources ?? []
+        send({ type: 'sources', sources })
+        for (let offset = 0; offset < cached.answer.length; offset += 80) {
+          send({ type: 'token', text: cached.answer.slice(offset, offset + 80) })
+        }
+        const assistantId = randomUUID()
+        await appPool.query(
+          `INSERT INTO chat_messages (id, session_id, role, content, sources)
+           VALUES ($1,$2,'assistant',$3,$4::jsonb)`,
+          [assistantId, session.id, cached.answer, JSON.stringify(sources)]
+        )
+        await appPool.query(`UPDATE chat_sessions SET updated_at = now() WHERE id = $1`, [session.id])
+        send({ type: 'done', sessionId: session.id, messageId: assistantId })
+        if (!closed) event.node.res.end()
+        return
+      }
+    }
+
     const vector = await embedQuery(input.message)
     const candidates = await searchKb(kb, input.message, vector)
     const hits = await rerank(input.message, candidates)
@@ -151,6 +180,9 @@ export default defineEventHandler(async (event) => {
       [assistantId, session.id, answer, JSON.stringify(sources)]
     )
     await appPool.query(`UPDATE chat_sessions SET updated_at = now() WHERE id = $1`, [session.id])
+    if (cacheKey && answer) {
+      await setJson(cacheKey, { answer, sources }, intEnv('ANSWER_CACHE_TTL', 3600)).catch(() => undefined)
+    }
     send({ type: 'done', sessionId: session.id, messageId: assistantId })
     if (!closed) event.node.res.end()
   } catch (error) {

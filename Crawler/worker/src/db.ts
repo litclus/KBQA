@@ -14,6 +14,28 @@ export interface WorkerJob {
   kb_name: string
 }
 
+export async function loadCrawlState(targetId: string): Promise<{ encrypted: string; expiresAt: Date } | null> {
+  const result = await pool.query<{ encrypted_state: string; expires_at: Date }>(
+    `SELECT encrypted_state, expires_at FROM crawl_states WHERE target_id = $1`,
+    [targetId]
+  )
+  const row = result.rows[0]
+  if (!row || row.expires_at.getTime() <= Date.now()) return null
+  return { encrypted: row.encrypted_state, expiresAt: row.expires_at }
+}
+
+export async function saveCrawlState(targetId: string, encrypted: string, days: number): Promise<void> {
+  await pool.query(
+    `INSERT INTO crawl_states (target_id, encrypted_state, expires_at)
+     VALUES ($1, $2, now() + ($3 || ' days')::interval)
+     ON CONFLICT (target_id) DO UPDATE
+       SET encrypted_state = EXCLUDED.encrypted_state,
+           expires_at = EXCLUDED.expires_at,
+           updated_at = now()`,
+    [targetId, encrypted, String(days)]
+  )
+}
+
 export async function loadJob(jobId: string): Promise<WorkerJob> {
   const result = await pool.query(
     `SELECT j.*, t.recipe, k.name AS kb_name

@@ -1131,3 +1131,61 @@ textarea {
 .doc-table-row {
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 70px 70px;
 }
+
+/* ---------- phase 4: system status / retrieval debug ---------- */
+.status-grid {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.status-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status-item .status-dot {
+  margin-left: 0;
+}
+
+.status-table .table-row {
+  grid-template-columns: minmax(0, 1fr) 120px 80px;
+}
+
+.debug-hits {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.debug-hit {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 11px 12px;
+  background: var(--panel-2);
+}
+
+.debug-hit-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.debug-hit-head strong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.debug-content {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
