@@ -6,10 +6,10 @@ services:
     image: paradedb/paradedb:latest-pg17
     environment:
       POSTGRES_USER: kbqa
-      POSTGRES_PASSWORD: kbqa
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}"
       POSTGRES_DB: kbqa
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./initdb:/docker-entrypoint-initdb.d:ro
@@ -34,8 +34,8 @@ services:
         "--maxmemory-policy",
         "volatile-lru"
       ]
-    ports:
-      - "6379:6379"
+    expose:
+      - "6379"
     volumes:
       - redisdata:/data
     healthcheck:
@@ -56,8 +56,8 @@ services:
       MODEL_DTYPE: float32
       TORCH_NUM_THREADS: "2"
       PRELOAD_RERANKER: "0"
-    ports:
-      - "8000:8000"
+    expose:
+      - "8000"
     mem_limit: 6g
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8000/healthz || exit 1"]

@@ -1,6 +1,7 @@
 import { defineEventHandler, getRouterParam, readBody } from 'h3'
 import { z } from 'zod'
-import { assertSameOrigin, requireUser } from '../../../../utils/auth'
+import { audit } from '../../../../utils/audit'
+import { assertSameOrigin, clientIp, requireUser } from '../../../../utils/auth'
 import { createJob } from '../../../../utils/crawl'
 import { requireKbRole } from '../../../../utils/kb'
 import { parseInput } from '../../../../utils/validate'
@@ -14,5 +15,13 @@ export default defineEventHandler(async (event) => {
   if (!kbId) throw new Error('missing kb id')
   const kb = await requireKbRole(user, kbId, ['owner', 'editor'])
   const input = parseInput(inputSchema, await readBody(event))
-  return { job: await createJob(kb, user, input.targetId) }
+  const job = await createJob(kb, user, input.targetId)
+  await audit({
+    userId: user.id,
+    kbId: kb.id,
+    action: 'crawl.start',
+    detail: { jobId: job.id, targetId: input.targetId },
+    ip: clientIp(event)
+  })
+  return { job }
 })

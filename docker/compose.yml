@@ -9,8 +9,9 @@ x-env: &app-env
   COOKIE_SECURE: "${COOKIE_SECURE:-false}"
   NITRO_PORT: "3000"
   WS_PORT: "3001"
-  DATABASE_URL: postgres://kbqa:kbqa@postgres:5432/kbqa
-  APP_DATABASE_URL: postgres://kbqa_app:kbqa_app@postgres:5432/kbqa
+  MCP_PORT: "3002"
+  DATABASE_URL: postgres://kbqa:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/kbqa
+  APP_DATABASE_URL: postgres://kbqa_app:${APP_DB_PASSWORD:?APP_DB_PASSWORD is required}@postgres:5432/kbqa
   REDIS_URL: redis://redis:6379
   EMBEDDING_BASE_URL: http://models:8000/v1
   RERANK_BASE_URL: http://models:8000/v1
@@ -33,9 +34,10 @@ services:
     build:
       context: ..
       dockerfile: docker/app.Dockerfile
-    ports:
-      - "3000:3000"
-      - "3001:3001"
+    expose:
+      - "3000"
+      - "3001"
+      - "3002"
     depends_on:
       postgres:
         condition: service_healthy
@@ -82,8 +84,8 @@ services:
     build:
       context: ../Services/parser
       dockerfile: Dockerfile
-    ports:
-      - "8001:8001"
+    expose:
+      - "8001"
     mem_limit: 1536m
     healthcheck:
       test:
@@ -97,22 +99,11 @@ services:
       start_period: 20s
     restart: unless-stopped
 
-  mcp:
-    <<: *shared
-    container_name: kbqa-mcp
-    image: kbqa/app:local
-    command: ["pnpm", "--filter", "@kbqa/mcp", "start"]
-    ports:
-      - "127.0.0.1:3002:3002"
-    depends_on:
-      app:
-        condition: service_healthy
-
   nginx:
     container_name: kbqa-nginx
     image: nginx:1.27-alpine
     ports:
-      - "8080:80"
+      - "80:80"
     volumes:
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:

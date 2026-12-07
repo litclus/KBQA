@@ -10,7 +10,7 @@ import { parseInput } from '../../utils/validate'
 const inputSchema = z.object({
   name: z.string().min(1).max(80),
   kbId: z.string().uuid().optional(),
-  scopes: z.array(z.string().max(40)).max(20).default([]),
+  scopes: z.array(z.string().max(40)).max(20).default(['kb:read']),
   expiresInDays: z.number().int().min(1).max(365).optional()
 })
 

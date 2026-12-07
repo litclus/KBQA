@@ -1,5 +1,6 @@
 import { loginInputSchema } from '@kbqa/shared'
 import { createError, defineEventHandler, readBody } from 'h3'
+import { audit } from '../../utils/audit'
 import { appPool } from '../../utils/db'
 import {
   assertSameOrigin,
@@ -36,6 +37,12 @@ export default defineEventHandler(async (event) => {
     email: user.email,
     role: user.role,
     createdAt: user.created_at
+  })
+  await audit({
+    userId: user.id,
+    action: 'auth.login',
+    detail: { username: user.username },
+    ip
   })
 
   return { user: serializeUser(user) }

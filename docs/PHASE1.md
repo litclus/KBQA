@@ -64,7 +64,7 @@ curl -X POST http://localhost:18000/v1/rerank \
 
 ## 本机注意事项
 
-- 本机 5432 被其他项目占用，本项目 Postgres 映射到 **5433**；容器内仍是 5432。
+- 本项目 Postgres 映射到 **127.0.0.1:5432**（仅本机回环）；容器内仍是 5432。
 - Docker Desktop 数据目录已迁移到 D 盘（junction），避免 C 盘被模型/构建缓存撑满。
 - Docker Desktop 建议内存 ≥ 12GB；本机目前 8GB 时 models 容器需要限制并发。
 - 扫描版 PDF 明确不支持 OCR，解析器返回 `unsupported_scanned`。

@@ -3,13 +3,16 @@ import { spawn } from 'node:child_process'
 const processes = [
   { name: 'api', command: 'node', args: ['Backend/.output/server/index.mjs'] },
   { name: 'ws', command: 'pnpm', args: ['--filter', '@kbqa/ws', 'start'] },
-  { name: 'ingest', command: 'pnpm', args: ['--filter', '@kbqa/crawler', 'ingest'] }
+  { name: 'ingest', command: 'pnpm', args: ['--filter', '@kbqa/crawler', 'ingest'] },
+  { name: 'mcp', command: 'pnpm', args: ['--filter', '@kbqa/mcp', 'start'] }
 ]
 
 let shuttingDown = false
 const children = []
+const restarts = new Map()
 
 function start(definition) {
+  const startedAt = Date.now()
   const child = spawn(definition.command, definition.args, {
     stdio: 'inherit',
     env: process.env
@@ -17,10 +20,14 @@ function start(definition) {
   children.push(child)
   child.on('exit', (code, signal) => {
     if (shuttingDown) return
+    const previous = restarts.get(definition.name) ?? 0
+    const attempts = Date.now() - startedAt > 60_000 ? 0 : previous + 1
+    restarts.set(definition.name, attempts)
+    const delay = Math.min(30_000, 2000 * 2 ** Math.min(attempts, 4))
     console.error(
-      `[app] ${definition.name} exited (code=${code ?? 'null'}, signal=${signal ?? 'null'}); restarting`
+      `[app] ${definition.name} exited (code=${code ?? 'null'}, signal=${signal ?? 'null'}); restarting in ${delay}ms`
     )
-    setTimeout(() => start(definition), 2000)
+    setTimeout(() => start(definition), delay)
   })
   return child
 }

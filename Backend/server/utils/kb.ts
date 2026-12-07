@@ -187,10 +187,34 @@ export async function listKbs(user: UserRow): Promise<Kb[]> {
        LEFT JOIN kb_members m ON m.kb_id = k.id AND m.user_id = $1
       WHERE k.status = 'active'
         AND ($2::boolean OR m.user_id IS NOT NULL)
+        AND ($3::uuid IS NULL OR k.id = $3)
       ORDER BY k.created_at DESC`,
-    [user.id, user.role === 'admin']
+    [user.id, user.role === 'admin', user.api_key_kb_id ?? null]
   )
   return result.rows.map(mapKb)
+}
+
+export function requiredScope(roles: KbRole[]): string {
+  if (roles.length === 1 && roles[0] === 'owner') return 'kb:admin'
+  if (roles.includes('editor') && !roles.includes('viewer')) return 'kb:write'
+  return 'kb:read'
+}
+
+function assertApiKeyAccess(user: UserRow, kbId: string, roles: KbRole[]): void {
+  if (!user.api_key_id) return
+  if (user.api_key_kb_id && user.api_key_kb_id !== kbId) {
+    throw createError({ statusCode: 403, statusMessage: 'API Key 无权访问该知识库' })
+  }
+  const scopes = user.api_key_scopes ?? []
+  const required = requiredScope(roles)
+  const allowed =
+    scopes.includes('*') ||
+    scopes.includes(required) ||
+    (required === 'kb:read' && (scopes.includes('kb:write') || scopes.includes('kb:admin'))) ||
+    (required === 'kb:write' && scopes.includes('kb:admin'))
+  if (!allowed) {
+    throw createError({ statusCode: 403, statusMessage: 'API Key 权限不足' })
+  }
 }
 
 export async function getKbForUser(user: UserRow, kbId: string): Promise<Kb> {
@@ -205,6 +229,11 @@ export async function getKbForUser(user: UserRow, kbId: string): Promise<Kb> {
   if (!row) throw createError({ statusCode: 404, statusMessage: '知识库不存在' })
   if (user.role !== 'admin' && !row.member_role) {
     throw createError({ statusCode: 403, statusMessage: '没有该知识库的访问权限' })
+  }
+  if (user.api_key_id) {
+    assertApiKeyAccess(user, kbId, ['owner', 'editor', 'viewer'])
+  } else if (user.api_key_kb_id && user.api_key_kb_id !== kbId) {
+    throw createError({ statusCode: 403, statusMessage: 'API Key 无权访问该知识库' })
   }
   return mapKb({ ...row, member_role: row.member_role ?? 'owner' })
 }
@@ -223,6 +252,7 @@ export async function requireKbRole(
   if (!role || !roles.includes(role)) {
     throw createError({ statusCode: 403, statusMessage: '权限不足' })
   }
+  assertApiKeyAccess(user, kbId, roles)
   return kb
 }
 

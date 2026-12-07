@@ -1,4 +1,5 @@
-import { readFileSync, existsSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { adminPool, quoteIdent, withAdminTransaction } from './db'
 import { boolEnv, env } from './env'
@@ -7,14 +8,14 @@ function escapeLiteral(value: string): string {
   return `'${value.replace(/'/g, "''")}'`
 }
 
-function migrationPath(): string {
+function migrationDir(): string {
   const candidates = [
-    resolve(process.cwd(), 'migrations/001_init.sql'),
-    resolve(process.cwd(), 'Backend/migrations/001_init.sql'),
-    resolve(process.cwd(), '../Backend/migrations/001_init.sql')
+    resolve(process.cwd(), 'migrations'),
+    resolve(process.cwd(), 'Backend/migrations'),
+    resolve(process.cwd(), '../Backend/migrations')
   ]
   const found = candidates.find((candidate) => existsSync(candidate))
-  if (!found) throw new Error('Cannot find migrations/001_init.sql')
+  if (!found) throw new Error('Cannot find migrations directory')
   return found
 }
 
@@ -66,8 +67,40 @@ async function doBootstrap(): Promise<void> {
     `)
   })
 
-  const sql = readFileSync(migrationPath(), 'utf8')
-  await adminPool.query(sql)
+  await adminPool.query(`
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      name text PRIMARY KEY,
+      hash text NOT NULL,
+      applied_at timestamptz NOT NULL DEFAULT now()
+    )
+  `)
+
+  const directory = migrationDir()
+  const files = readdirSync(directory)
+    .filter((file) => file.endsWith('.sql'))
+    .sort()
+  for (const file of files) {
+    const sql = readFileSync(resolve(directory, file), 'utf8')
+    const hash = createHash('sha256').update(sql).digest('hex')
+    const applied = await adminPool.query<{ hash: string }>(
+      `SELECT hash FROM schema_migrations WHERE name = $1`,
+      [file]
+    )
+    if (applied.rows[0]) {
+      if (applied.rows[0].hash !== hash) {
+        throw new Error(`Migration ${file} changed after it was applied`)
+      }
+      continue
+    }
+    if (!sql.trim()) continue
+    await withAdminTransaction(async (client) => {
+      await client.query(sql)
+      await client.query(`INSERT INTO schema_migrations (name, hash) VALUES ($1, $2)`, [
+        file,
+        hash
+      ])
+    })
+  }
 
   await withAdminTransaction(async (client) => {
     await client.query(`GRANT USAGE ON SCHEMA public TO ${quotedAppRole}`)

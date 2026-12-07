@@ -36,7 +36,7 @@ KBQA/
   - `kbqa/models:cpu`：Python + Qwen3 Embedding/Reranker，ModelScope 构建时下载模型。
   - `kbqa/node-playwright:local`：Node 22 + pnpm + Chromium（Docker Hub + npmmirror 下载浏览器）。
 - 应用镜像：
-  - `kbqa/app:local`：API + WS + ingest + Vue dist，不含 Chromium / Python。
+  - `kbqa/app:local`：API + WS + ingest + 内部 MCP + Vue dist，不含 Chromium / Python。
   - `kbqa/worker:local`：Playwright + Chromium 爬虫。
   - `kbqa/parser:local`：pdfplumber + pypdf。
 - Phase 2：爬取配方 API、Playwright Worker、Redis Streams、WS 实时截图/登录/验证码回传、文档发现与勾选、孤儿角色对账、内部 MCP。
@@ -56,19 +56,19 @@ PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pnpm install
 
 # 2. 配置环境变量
 cp .env.example .env
-# 编辑 .env：填 COMPLETIONS_*，本地 JWT_SECRET 可先用默认值
-# 本机 5432 若被占用，保持默认的 5433（compose 已把 Postgres 映射到 5433）
+# 编辑 .env：填 COMPLETIONS_*、JWT_SECRET 等
+# Postgres 映射到 127.0.0.1:5432；如果本机 5432 被占用，先停占用进程
 
 # 3. 构建并启动完整栈（首次构建 models，约 2.5GB 模型权重）
-docker compose -f docker/compose.yml up -d --build
+docker compose --env-file .env -f docker/compose.yml up -d --build
 ```
 
-打开 http://localhost:8080。第一个注册账号会成为管理员。
+打开 http://localhost。第一个注册账号会成为管理员。
 
 本机热更新开发时，可只起基础设施，再在宿主机跑 `pnpm dev:api` / `pnpm dev:web`：
 
 ```bash
-docker compose -f docker/compose.yml up -d postgres redis models
+docker compose --env-file .env -f docker/compose.yml up -d postgres redis models
 pnpm migrate
 pnpm dev:api
 pnpm dev:web
@@ -77,15 +77,15 @@ pnpm dev:web
 ### 只起数据库/Redis
 
 ```bash
-docker compose -f docker/compose.infra.yml up -d postgres redis
+docker compose --env-file .env -f docker/compose.infra.yml up -d postgres redis
 ```
 
 ### 全部容器
 
 ```bash
-docker compose -f docker/compose.yml up -d --build
-# Nginx 统一入口: http://localhost:8080
-# 直连调试: http://localhost:3000 / ws://localhost:3001
+docker compose --env-file .env -f docker/compose.yml up -d --build
+# Nginx 统一入口: http://localhost (80)
+# api/ws/parser/models/redis/mcp 默认不暴露宿主机端口
 ```
 
 Nginx 反代：`/` 和 `/api` → API，`/ws` → WS 网关。
@@ -108,12 +108,12 @@ Nginx 反代：`/` 和 `/api` → API，`/ws` → WS 网关。
 |---|---|---|
 | `kbqa/node-playwright:local` | Node 22 + pnpm + Chromium | 应用镜像的基座 |
 | `kbqa/models:cpu` | Python + torch CPU + Qwen3 双模型 | 构建时下载模型，镜像较大 |
-| `kbqa/app:local` | API + WS + ingest + Vue dist | 不含 Chromium / Python |
+| `kbqa/app:local` | API + WS + ingest + 内部 MCP + Vue dist | 不含 Chromium / Python |
 | `kbqa/worker:local` | Playwright + Chromium | 爬虫 Worker |
 | `kbqa/parser:local` | pdfplumber + pypdf | PDF 解析 |
 | `paradedb` + `redis` | 官方镜像 | 数据库与队列 |
 
-容器名固定为 `kbqa-app`、`kbqa-worker`、`kbqa-parser`、`kbqa-mcp`、`kbqa-nginx`、`kbqa-models`、`kbqa-postgres`、`kbqa-redis`，不再带 `-1`。
+容器名固定为 `kbqa-app`、`kbqa-worker`、`kbqa-parser`、`kbqa-nginx`、`kbqa-models`、`kbqa-postgres`、`kbqa-redis`，不再带 `-1`；MCP 在 `kbqa-app` 内部监听 3002。
 
 应用镜像：
 

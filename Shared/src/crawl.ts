@@ -25,6 +25,9 @@ export const crawlRecipeSchema = z.object({
   waitForSelector: z.string().optional(),
   scroll: z.boolean().default(false),
   userAgent: z.string().optional(),
+  // Explicit opt-in for local fixtures; keep false for untrusted sites.
+  allowPrivateNetwork: z.boolean().default(false),
+  allowInvalidTls: z.boolean().default(false),
   extract: z
     .object({
       mainContent: z.enum(['readability', 'body', 'selector']).default('readability'),

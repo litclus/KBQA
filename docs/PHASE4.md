@@ -81,12 +81,13 @@ Phase 4 在 Phase 3 的问答链路上增加运维和可观测能力：
 kbqa-app
 kbqa-worker
 kbqa-parser
-kbqa-mcp
 kbqa-nginx
 kbqa-models
 kbqa-postgres
 kbqa-redis
 ```
+
+MCP 在 `kbqa-app` 内部监听 3002，不再单独建容器。
 
 镜像：
 

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import { extname, join } from 'node:path'
+import { extname, resolve, sep } from 'node:path'
 import { Redis } from 'ioredis'
 import { documentAstSchema, type DocumentAst, type SectionAnalysis } from '@kbqa/shared'
 import mammoth from 'mammoth'
@@ -67,7 +67,10 @@ async function loadPage(pageId: string): Promise<IngestPage> {
 }
 
 async function readArtifact(relative: string): Promise<Buffer> {
-  return readFile(join(ARTIFACTS_DIR, relative))
+  const root = resolve(ARTIFACTS_DIR)
+  const full = resolve(root, relative)
+  if (!full.startsWith(root + sep)) throw new Error('artifact path escapes ARTIFACTS_DIR')
+  return readFile(full)
 }
 
 async function parsePdf(buffer: Buffer, filename: string): Promise<DocumentAst> {

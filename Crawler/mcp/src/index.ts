@@ -7,6 +7,9 @@ import { crawlRecipeSchema } from '@kbqa/shared'
 
 const app = express()
 const port = Number(process.env.MCP_PORT || 3002)
+if (process.env.NODE_ENV === 'production' && !process.env.MCP_TOKEN) {
+  throw new Error('MCP_TOKEN is required in production')
+}
 const token = process.env.MCP_TOKEN || 'change-me-mcp-service-token'
 const databaseUrl = process.env.DATABASE_URL || 'postgres://kbqa:kbqa@localhost:5433/kbqa'
 const redisUrl = process.env.REDIS_URL || 'redis://localhost:6379'

@@ -16,13 +16,16 @@
     "dev:mcp": "pnpm --filter @kbqa/mcp dev",
     "build": "pnpm -r --if-present build",
     "typecheck": "pnpm -r --if-present typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "migrate": "pnpm --filter @kbqa/backend migrate",
-    "compose:infra": "docker compose -f docker/compose.infra.yml up -d",
-    "compose:down": "docker compose -f docker/compose.infra.yml down"
+    "compose:infra": "docker compose --env-file .env -f docker/compose.infra.yml up -d",
+    "compose:down": "docker compose --env-file .env -f docker/compose.infra.yml down"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
     "tsx": "^4.19.2",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "vitest": "^3.2.4"
   }
 }

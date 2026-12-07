@@ -13,12 +13,12 @@ const common = {
 
 export const adminPool = new Pool({
   ...common,
-  connectionString: env('DATABASE_URL', 'postgres://kbqa:kbqa@localhost:5433/kbqa')
+  connectionString: env('DATABASE_URL', 'postgres://kbqa:kbqa@localhost:5432/kbqa')
 })
 
 export const appPool = new Pool({
   ...common,
-  connectionString: env('APP_DATABASE_URL', 'postgres://kbqa_app:kbqa_app@localhost:5433/kbqa')
+  connectionString: env('APP_DATABASE_URL', 'postgres://kbqa_app:kbqa_app@localhost:5432/kbqa')
 })
 
 adminPool.on('error', (error) => console.error('[db:admin]', error))

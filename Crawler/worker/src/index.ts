@@ -1,8 +1,9 @@
 import { Redis } from 'ioredis'
-import { REDIS_URL } from './env'
+import { assertWorkerConfig, REDIS_URL } from './env'
 import { closeDb } from './db'
 import { runCrawl } from './crawler'
 
+assertWorkerConfig()
 const redis = new Redis(REDIS_URL, { maxRetriesPerRequest: null })
 const consumer = `crawl-worker-${process.pid}`
 let stopping = false

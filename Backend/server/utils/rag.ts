@@ -52,7 +52,9 @@ function vectorLiteral(vector: number[]): string {
 export async function searchKb(kb: Kb, query: string, vector: number[]): Promise<SearchHit[]> {
   const cacheEnabled = kb.settings?.cacheEnabled ?? env('CACHE_ENABLED', 'true') !== 'false'
   const cacheKey = cacheEnabled
-    ? `kbqa:retrieval:${kb.id}:${await getKbVersion(kb.id)}:${createHash('sha1')
+    ? `kbqa:retrieval:${kb.id}:${await getKbVersion(kb.id)}:${env('CACHE_VERSION', '1')}:${createHash(
+        'sha1'
+      )
         .update(query.trim().toLowerCase())
         .digest('hex')}`
     : ''

@@ -5,6 +5,7 @@ import { assertSameOrigin, clientIp, requireUser } from '../../../../utils/auth'
 import { adminQuery } from '../../../../utils/db'
 import { requireKbRole } from '../../../../utils/kb'
 import { embedQuery, rerank, searchKb } from '../../../../utils/rag'
+import { rateLimit } from '../../../../utils/redis'
 import { parseInput } from '../../../../utils/validate'
 
 const inputSchema = z.object({ k: z.number().int().min(1).max(20).default(5) })
@@ -15,6 +16,9 @@ export default defineEventHandler(async (event) => {
   const kbId = getRouterParam(event, 'id')
   if (!kbId) throw new Error('missing kb id')
   const kb = await requireKbRole(user, kbId, ['owner', 'editor'])
+  if (!(await rateLimit(`kbqa:rate:eval:${user.id}:${kb.id}`, 5, 60))) {
+    throw createError({ statusCode: 429, statusMessage: '评测请求过于频繁' })
+  }
   const input = parseInput(inputSchema, (await readBody(event)) ?? {})
 
   const cases = await adminQuery<{

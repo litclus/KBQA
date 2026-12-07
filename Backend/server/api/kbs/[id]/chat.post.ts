@@ -8,7 +8,7 @@ import { assertSameOrigin, requireUser } from '../../../utils/auth'
 import { env, intEnv } from '../../../utils/env'
 import { requireKbRole } from '../../../utils/kb'
 import { buildPrompt, embedQuery, rerank, searchKb } from '../../../utils/rag'
-import { getJson, getKbVersion, setJson } from '../../../utils/redis'
+import { getJson, getKbVersion, rateLimit, setJson } from '../../../utils/redis'
 import { parseInput } from '../../../utils/validate'
 
 interface SessionRow {
@@ -39,6 +39,9 @@ export default defineEventHandler(async (event) => {
   const kbId = getRouterParam(event, 'id')
   if (!kbId) throw new Error('missing kb id')
   const kb = await requireKbRole(user, kbId, ['owner', 'editor', 'viewer'])
+  if (!(await rateLimit(`kbqa:rate:chat:${user.id}:${kb.id}`, 20, 60))) {
+    throw createError({ statusCode: 429, statusMessage: '对话请求过于频繁，请稍后再试' })
+  }
   const input = parseInput(chatRequestSchema, await readBody(event))
 
   let session: SessionRow | null = null
@@ -70,8 +73,10 @@ export default defineEventHandler(async (event) => {
   event.node.res.flushHeaders?.()
 
   let closed = false
+  const abortController = new AbortController()
   event.node.req.on('close', () => {
     closed = true
+    abortController.abort()
   })
 
   const send = (payload: unknown) => {
@@ -96,7 +101,9 @@ export default defineEventHandler(async (event) => {
     const cacheEnabled = kb.settings?.cacheEnabled ?? env('CACHE_ENABLED', 'true') !== 'false'
     const cacheKey =
       cacheEnabled && !history
-        ? `kbqa:answer:${kb.id}:${await getKbVersion(kb.id)}:${createHash('sha1')
+        ? `kbqa:answer:${kb.id}:${await getKbVersion(kb.id)}:${env('CACHE_VERSION', '1')}:${createHash(
+            'sha1'
+          )
             .update(input.message.trim().toLowerCase())
             .digest('hex')}`
         : ''
@@ -165,10 +172,10 @@ export default defineEventHandler(async (event) => {
             : undefined
         }
       })
-      const stream = await model.stream([
-        new SystemMessage(prompt.system),
-        new HumanMessage(prompt.user)
-      ])
+      const stream = await model.stream(
+        [new SystemMessage(prompt.system), new HumanMessage(prompt.user)],
+        { signal: abortController.signal }
+      )
       for await (const chunk of stream) {
         if (closed) break
         const token = textOf(chunk.content)
@@ -191,9 +198,10 @@ export default defineEventHandler(async (event) => {
     send({ type: 'done', sessionId: session.id, messageId: assistantId })
     if (!closed) event.node.res.end()
   } catch (error) {
-    const message = error instanceof Error ? error.message : '对话失败'
     console.error('[chat]', error)
-    send({ type: 'error', message })
+    if (!abortController.signal.aborted) {
+      send({ type: 'error', message: '回答生成失败，请稍后重试' })
+    }
     if (!closed) event.node.res.end()
   }
 })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { api } from '../lib/api'
@@ -18,6 +18,11 @@ const password = ref('')
 const captchaText = ref('')
 const captcha = ref<Captcha | null>(null)
 const captchaLoading = ref(false)
+const captchaSrc = computed(() =>
+  captcha.value
+    ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(captcha.value.svg)}`
+    : ''
+)
 
 async function loadCaptcha() {
   captchaLoading.value = true
@@ -101,7 +106,7 @@ onMounted(loadCaptcha)
               :disabled="captchaLoading"
               @click="loadCaptcha"
             >
-              <span v-if="captcha" v-html="captcha.svg" />
+              <img v-if="captcha" :src="captchaSrc" alt="图形验证码" />
               <span v-else class="muted">加载中</span>
             </button>
           </div>

@@ -51,7 +51,7 @@ Phase 2 打通“从管理端发起爬取 → Worker 实时抓取 → WS 展示 
 - `/` → API（Nitro 托管 SPA）
 - `/api/` → API
 - `/ws` → WS 网关
-- 入口 `http://localhost:8080`
+- 入口 `http://localhost`（80）
 
 ## 验证结果
 

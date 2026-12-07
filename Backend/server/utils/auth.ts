@@ -20,6 +20,10 @@ export interface UserRow {
   role: 'user' | 'admin'
   created_at: Date
   updated_at: Date
+  /** Set only when the request was authenticated with an API key. */
+  api_key_id?: string
+  api_key_kb_id?: string | null
+  api_key_scopes?: string[] | null
 }
 
 export interface AuthUser {
@@ -176,7 +180,7 @@ export async function getUserFromEvent(event: H3Event): Promise<UserRow | null> 
   // API keys are accepted only via Authorization: Bearer, never via cookies.
   if (bearer) {
     const result = await appPool.query<UserRow>(
-      `SELECT u.*
+      `SELECT u.*, k.id AS api_key_id, k.kb_id AS api_key_kb_id, k.scopes AS api_key_scopes
          FROM api_keys k
          JOIN users u ON u.id = k.user_id
         WHERE k.key_hash = $1
@@ -205,6 +209,9 @@ export async function requireUser(event: H3Event): Promise<UserRow> {
 
 export async function requireAdmin(event: H3Event): Promise<UserRow> {
   const user = await requireUser(event)
+  if (user.api_key_id) {
+    throw createError({ statusCode: 403, statusMessage: 'API Key 不能访问管理端接口' })
+  }
   if (user.role !== 'admin') throw createError({ statusCode: 403, statusMessage: '需要管理员权限' })
   return user
 }

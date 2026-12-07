@@ -159,9 +159,11 @@ async function connect(id: string) {
     const ticket = await api<{ ticket: string }>(`/crawl/jobs/${id}/ws-ticket`, {
       method: 'POST'
     })
+    const configured = import.meta.env.VITE_WS_URL as string | undefined
     const base =
-      (import.meta.env.VITE_WS_URL as string | undefined) ||
-      `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.hostname}:3001`
+      configured && configured.length > 0
+        ? configured
+        : `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}`
     socket = new WebSocket(`${base}/ws?ticket=${encodeURIComponent(ticket.ticket)}`)
     socket.onopen = () => {
       status.value = 'live'

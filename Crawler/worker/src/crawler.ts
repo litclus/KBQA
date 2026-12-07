@@ -1,5 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
+import { lookup } from 'node:dns/promises'
 import { mkdir, writeFile } from 'node:fs/promises'
+import { isIP } from 'node:net'
 import { extname, join } from 'node:path'
 import { JSDOM } from 'jsdom'
 import { Readability } from '@mozilla/readability'
@@ -78,6 +80,50 @@ function artifactUrl(relative: string): string {
 
 function sha256(value: string): string {
   return createHash('sha256').update(value).digest('hex')
+}
+
+function isPrivateAddress(address: string): boolean {
+  if (!isIP(address)) return false
+  if (address.includes(':')) {
+    const normalized = address.toLowerCase()
+    if (normalized === '::1' || normalized.startsWith('fe80:') || normalized.startsWith('fc') || normalized.startsWith('fd')) {
+      return true
+    }
+    if (normalized.startsWith('::ffff:')) return isPrivateAddress(normalized.slice(7))
+    return false
+  }
+  const octets = address.split('.').map(Number)
+  const [a, b] = octets
+  if (a === undefined || b === undefined) return true
+  return (
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 100 && b >= 64 && b <= 127)
+  )
+}
+
+async function assertSafeUrl(
+  url: string,
+  allowedHosts: Set<string>,
+  allowPrivateNetwork = false
+): Promise<void> {
+  const parsed = new URL(url)
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error(`unsupported protocol: ${parsed.protocol}`)
+  }
+  if (!allowedHosts.has(parsed.host)) {
+    throw new Error(`host not allowed: ${parsed.host}`)
+  }
+  if (allowPrivateNetwork) return
+  const addresses = await lookup(parsed.hostname, { all: true, verbatim: true }).catch(() => [])
+  if (!addresses.length) throw new Error(`cannot resolve host: ${parsed.hostname}`)
+  if (addresses.some((item) => isPrivateAddress(item.address))) {
+    throw new Error(`private address blocked: ${parsed.hostname}`)
+  }
 }
 
 async function saveArtifact(relative: string, data: Buffer | string): Promise<string> {
@@ -250,7 +296,8 @@ async function extractPage(page: Page, url: string): Promise<{ title: string; ma
 async function documentCandidates(
   context: BrowserContext,
   page: Page,
-  recipe: CrawlRecipe
+  recipe: CrawlRecipe,
+  allowedHosts: Set<string>
 ): Promise<DocCandidate[]> {
   const extensions = new Set(recipe.documentPolicy.extensions.map((value) => value.toLowerCase()))
   const anchors = await page.$$eval('a[href]', (items) =>
@@ -265,10 +312,16 @@ async function documentCandidates(
   for (const anchor of anchors) {
     const url = canonicalize(anchor.href)
     if (!url || seen.has(url)) continue
+    if (!allowedHosts.has(new URL(url).host)) continue
     const pathname = new URL(url).pathname.toLowerCase()
     const extension = extname(pathname)
     if (!extensions.has(extension)) continue
     seen.add(url)
+    try {
+      await assertSafeUrl(url, allowedHosts, recipe.allowPrivateNetwork)
+    } catch {
+      continue
+    }
 
     const candidate: DocCandidate = {
       id: url,
@@ -302,14 +355,17 @@ async function downloadDocuments(
   redis: import('ioredis').Redis,
   candidates: DocCandidate[],
   selectedIds: Set<string>,
-  recipe: CrawlRecipe
+  recipe: CrawlRecipe,
+  allowedHosts: Set<string>
 ): Promise<number> {
   let downloaded = 0
   for (const candidate of candidates) {
     if (!selectedIds.has(candidate.id)) continue
     try {
+      await assertSafeUrl(candidate.url, allowedHosts, recipe.allowPrivateNetwork)
       const response = await context.request.get(candidate.url, { timeout: 60_000 })
       if (!response.ok()) throw new Error(`HTTP ${response.status()}`)
+      await assertSafeUrl(response.url(), allowedHosts, recipe.allowPrivateNetwork)
       const body = await response.body()
       if (body.length > recipe.documentPolicy.maxFileSizeMB * 1024 * 1024) {
         throw new Error('document exceeds maxFileSizeMB')
@@ -389,7 +445,7 @@ export async function runCrawl(jobId: string, redis: import('ioredis').Redis): P
     context = await browser.newContext({
       userAgent: recipe.userAgent || CRAWL_USER_AGENT,
       viewport: { width: 1366, height: 900 },
-      ignoreHTTPSErrors: true,
+      ignoreHTTPSErrors: recipe.allowInvalidTls,
       storageState: storageState as BrowserContextOptions['storageState']
     })
     const page = await context.newPage()
@@ -399,6 +455,21 @@ export async function runCrawl(jobId: string, redis: import('ioredis').Redis): P
     const includes = recipe.includePatterns.map(safeRegex).filter((value): value is RegExp => Boolean(value))
     const excludes = recipe.excludePatterns.map(safeRegex).filter((value): value is RegExp => Boolean(value))
     const robotsCache = new Map<string, ReturnType<typeof robotsParser>>()
+
+    // Re-check every top-level navigation, including redirects. Subresources
+    // (CDN assets, fonts) are allowed because the browser must render the page.
+    await context.route('**/*', async (route) => {
+      if (!route.request().isNavigationRequest()) {
+        await route.continue()
+        return
+      }
+      try {
+        await assertSafeUrl(route.request().url(), allowedHosts, recipe.allowPrivateNetwork)
+        await route.continue()
+      } catch {
+        await route.abort()
+      }
+    })
 
     const canVisit = (url: string): boolean => {
       const parsed = new URL(url)
@@ -457,6 +528,7 @@ export async function runCrawl(jobId: string, redis: import('ioredis').Redis): P
       })
 
       try {
+        await assertSafeUrl(current.url, allowedHosts, recipe.allowPrivateNetwork)
         const response = await page.goto(current.url, {
           waitUntil: recipe.waitUntil,
           timeout: 45_000
@@ -531,7 +603,7 @@ export async function runCrawl(jobId: string, redis: import('ioredis').Redis): P
         await enqueueIngest(redis, { pageId, jobId, kbId: job.kb_id })
 
         const candidates = recipe.documentPolicy.discover
-          ? await documentCandidates(context, page, recipe)
+          ? await documentCandidates(context, page, recipe, allowedHosts)
           : []
         if (candidates.length) {
           await bus.emit({
@@ -559,7 +631,16 @@ export async function runCrawl(jobId: string, redis: import('ioredis').Redis): P
           } else if (recipe.documentPolicy.autoInclude) {
             selected = new Set(candidates.map((candidate) => candidate.id))
           }
-          stats.documents += await downloadDocuments(context, job, bus, redis, candidates, selected, recipe)
+          stats.documents += await downloadDocuments(
+            context,
+            job,
+            bus,
+            redis,
+            candidates,
+            selected,
+            recipe,
+            allowedHosts
+          )
         }
 
         const anchors = await page.$$eval('a[href]', (items) =>

@@ -33,8 +33,9 @@ Phase 3 打通：
 | `kbqa-app` | `kbqa/app:local` | api + ws + ingest |
 | `kbqa-worker` | `kbqa/worker:local` | Playwright 爬虫 |
 | `kbqa-parser` | `kbqa/parser:local` | PDF 解析 |
-| `kbqa-mcp` | `kbqa/app:local` | 内部 MCP |
 | `kbqa-nginx` | `nginx:1.27-alpine` | 统一入口 |
+
+MCP 在 `kbqa-app` 容器内运行，监听内部 3002。
 
 ## 章节解析
 
