@@ -21,7 +21,7 @@ KBQA/
   Services/
     models/                Qwen3-Embedding / Qwen3-Reranker（CPU 优先）
     parser/                pdfplumber PDF 布局解析（不做 OCR）
-  docker/                  Dockerfile、compose、初始化 SQL、Nginx
+  docker/                  app 镜像、基础镜像、compose、初始化 SQL
   scripts/                 镜像构建 / 导出脚本
 ```
 
@@ -34,8 +34,9 @@ KBQA/
 - 基础镜像：
   - `kbqa/models:cpu`：Python + Qwen3 Embedding/Reranker，ModelScope 构建时下载模型。
   - `kbqa/parser:local`：pdfplumber + pypdf，返回 PDF 页面/文字块/表格/书签。
-  - `kbqa/node-playwright:local`：Node 22 + pnpm + Chromium。
-- compose：ParadeDB（pgvector + pg_search）、Redis、models、parser；应用 compose 已留好 api/ws/worker/mcp/web。
+  - `kbqa/node-playwright:local`：Node 22 + pnpm + Chromium（Docker Hub + npmmirror 下载浏览器）。
+- 应用镜像：`kbqa/app:local` 一个镜像，同一镜像用不同 command 起 api / ws / mcp / worker；Vue 静态产物由 API 的 Nitro 托管。
+- compose：ParadeDB（pgvector + pg_search）、Redis、models、parser、app。
 
 ## 快速开始（本机）
 
@@ -48,6 +49,7 @@ PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pnpm install
 # 2. 配置环境变量
 cp .env.example .env
 # 编辑 .env：填 COMPLETIONS_*，本地 JWT_SECRET 可先用默认值
+# 本机 5432 若被占用，保持默认的 5433（compose 已把 Postgres 映射到 5433）
 
 # 3. 起基础设施（首次会构建 models/parser，models 约 2.5GB 模型权重）
 docker compose -f docker/compose.infra.yml up -d --build
@@ -72,7 +74,8 @@ docker compose -f docker/compose.infra.yml up -d postgres redis
 
 ```bash
 docker compose -f docker/compose.yml up -d --build
-# web: http://localhost:8080
+# web + api: http://localhost:3000
+# ws: ws://localhost:3001
 ```
 
 ## 基础镜像构建
@@ -87,13 +90,22 @@ docker compose -f docker/compose.yml up -d --build
 ./scripts/build-base-images.sh --skip-models
 ```
 
-镜像：
+完整栈 5 个镜像：
 
 | 镜像 | 内容 | 说明 |
 |---|---|---|
-| `kbqa/node-playwright:local` | Node 22 + pnpm + Chromium | 爬虫/WS/MCP 共用 |
+| `kbqa/node-playwright:local` | Node 22 + pnpm + Chromium | 应用镜像的基座 |
 | `kbqa/parser:local` | Python 3.11 + pdfplumber + pypdf | 不做 OCR |
 | `kbqa/models:cpu` | Python + torch CPU + Qwen3 双模型 | 构建时下载模型，镜像较大 |
+| `kbqa/app:local` | API + WS + MCP + Worker + Vue dist | 同一镜像，四个容器不同 command |
+| `paradedb` + `redis` | 官方镜像 | 数据库与队列 |
+
+应用镜像：
+
+```bash
+./scripts/build-app-image.ps1
+# 或 ./scripts/build-app-image.sh
+```
 
 导出离线镜像：
 

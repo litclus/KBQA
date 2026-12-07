@@ -11,11 +11,7 @@ for image in \
   kbqa/node-playwright:local \
   kbqa/parser:local \
   kbqa/models:cpu \
-  kbqa/api:local \
-  kbqa/web:local \
-  kbqa/crawler:local \
-  kbqa/ws:local \
-  kbqa/mcp:local; do
+  kbqa/app:local; do
   if docker image inspect "$image" >/dev/null 2>&1; then
     IMAGES+=("$image")
   fi

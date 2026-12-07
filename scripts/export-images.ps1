@@ -10,11 +10,7 @@ $images = @(
   'kbqa/node-playwright:local',
   'kbqa/parser:local',
   'kbqa/models:cpu',
-  'kbqa/api:local',
-  'kbqa/web:local',
-  'kbqa/crawler:local',
-  'kbqa/ws:local',
-  'kbqa/mcp:local'
+  'kbqa/app:local'
 ) | Where-Object {
   docker image inspect $_ 2>$null | Out-Null
   $LASTEXITCODE -eq 0
