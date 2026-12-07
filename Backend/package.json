@@ -11,7 +11,9 @@
     "migrate": "tsx scripts/migrate.ts",
     "reconcile": "tsx scripts/reconcile.ts",
     "eval": "tsx scripts/eval-worker.ts",
-    "scheduler": "tsx scripts/scheduler.ts"
+    "scheduler": "tsx scripts/scheduler.ts",
+    "notifier": "tsx scripts/notifier.ts",
+    "metrics": "tsx scripts/metrics-sampler.ts"
   },
   "dependencies": {
     "@kbqa/shared": "workspace:*",

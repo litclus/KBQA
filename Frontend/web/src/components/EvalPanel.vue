@@ -46,6 +46,8 @@ const compareBase = ref('')
 const compareTarget = ref('')
 const comparison = ref<EvalComparison | null>(null)
 const comparing = ref(false)
+const sweeping = ref(false)
+const sweepNotice = ref('')
 const error = ref('')
 const busy = ref(false)
 
@@ -159,6 +161,33 @@ async function run() {
   }
 }
 
+async function sweep() {
+  sweeping.value = true
+  error.value = ''
+  sweepNotice.value = ''
+  try {
+    const result = await api<{ runs: EvalRun[] }>(`/kbs/${selectedKbId.value}/eval-runs/sweep`, {
+      method: 'POST',
+      body: JSON.stringify({ k: k.value })
+    })
+    runs.value.unshift(...result.runs)
+    await Promise.all(result.runs.map((item) => pollRun(item.id)))
+    const finished = result.runs
+      .map((item) => runs.value.find((run) => run.id === item.id))
+      .filter((run): run is EvalRun => Boolean(run && run.status === 'done'))
+    const best = [...finished].sort((a, b) => b.hitRate - a.hitRate)[0]
+    sweepNotice.value = best
+      ? `最佳：Hit@${best.k} ${Math.round(best.hitRate * 100)}%，策略 ${JSON.stringify(
+          best.settings ?? {}
+        )}`
+      : '扫描完成，但没有成功的运行。'
+  } catch (err) {
+    error.value = err instanceof ApiError ? err.message : '策略扫描失败'
+  } finally {
+    sweeping.value = false
+  }
+}
+
 async function removeCase(item: EvalCase) {
   try {
     await api(`/kbs/${selectedKbId.value}/eval-cases/${item.id}`, { method: 'DELETE' })
@@ -256,7 +285,12 @@ onMounted(load)
       <button class="button primary" :disabled="busy || !cases.length" @click="run">
         {{ busy ? '评测中…' : '运行评测' }}
       </button>
+      <button class="button ghost" :disabled="sweeping || !cases.length" @click="sweep">
+        {{ sweeping ? '扫描中…' : '策略扫描' }}
+      </button>
     </div>
+
+    <p v-if="sweepNotice" class="notice">{{ sweepNotice }}</p>
 
     <div v-if="runs.length" class="eval-runs">
       <div v-for="run in runs.slice(0, 3)" :key="run.id" class="eval-run">

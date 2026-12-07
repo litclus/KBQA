@@ -8,6 +8,7 @@ import DocumentList from '../components/DocumentList.vue'
 import SearchDebug from '../components/SearchDebug.vue'
 import SystemStatus from '../components/SystemStatus.vue'
 import Alerts from '../components/Alerts.vue'
+import MetricsTrend from '../components/MetricsTrend.vue'
 import KbSettings from '../components/KbSettings.vue'
 import KbMembers from '../components/KbMembers.vue'
 import ApiKeys from '../components/ApiKeys.vue'
@@ -168,6 +169,8 @@ onMounted(load)
         <SystemStatus />
 
         <Alerts />
+
+        <MetricsTrend />
 
         <KbSettings :kbs="kbs" />
 

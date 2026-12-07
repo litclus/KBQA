@@ -29,6 +29,27 @@ interface JobComparison {
   }>
 }
 
+interface JobDetail {
+  job: CrawlJob
+  summary: {
+    pages: number
+    byStatus: Record<string, number>
+    documents: number
+    sections: number
+    chunks: number
+  }
+  documents: Array<{
+    id: string
+    title: string
+    url: string | null
+    status: string
+    version: number
+    sections: number
+    chunks: number
+    updatedAt: string
+  }>
+}
+
 const selectedKbId = ref(props.kbs[0]?.id ?? '')
 const seedUrl = ref('')
 const maxPages = ref(20)
@@ -55,6 +76,8 @@ const compareBaseJob = ref('')
 const compareTargetJob = ref('')
 const jobComparison = ref<JobComparison | null>(null)
 const comparingJobs = ref(false)
+const jobDetail = ref<JobDetail | null>(null)
+const detailLoading = ref(false)
 const error = ref('')
 const busy = ref(false)
 let socket: WebSocket | null = null
@@ -175,6 +198,19 @@ async function startJob(target: CrawlTarget) {
 async function watchJob(job: CrawlJob) {
   jobId.value = job.id
   await connect(job.id)
+}
+
+async function loadJobDetail(job: CrawlJob) {
+  detailLoading.value = true
+  error.value = ''
+  try {
+    const result = await api<JobDetail>(`/crawl/jobs/${job.id}/detail`)
+    jobDetail.value = result
+  } catch (err) {
+    error.value = err instanceof ApiError ? err.message : '加载任务详情失败'
+  } finally {
+    detailLoading.value = false
+  }
 }
 
 async function compareJobs() {
@@ -469,6 +505,9 @@ void loadJobs()
         </div>
         <div class="target-actions">
           <button class="button ghost" @click="watchJob(job)">查看</button>
+          <button class="button ghost" :disabled="detailLoading" @click="loadJobDetail(job)">
+            详情
+          </button>
           <button class="button ghost" :disabled="busy || !job.targetId" @click="replayJob(job)">
             重放
           </button>
@@ -523,6 +562,42 @@ void loadJobs()
             <span>{{ row.targetStatus || '—' }}</span>
             <span class="badge" :class="{ ok: row.change === 'added' }">{{ row.change }}</span>
           </div>
+        </div>
+      </div>
+
+      <div v-if="jobDetail" class="eval-run">
+        <div class="eval-run-head">
+          <strong>
+            任务 {{ jobDetail.job.id.slice(0, 8) }} · {{ jobDetail.job.status }}
+          </strong>
+          <span class="muted small">
+            页面 {{ jobDetail.summary.pages }} · 文档 {{ jobDetail.summary.documents }} · 章节
+            {{ jobDetail.summary.sections }} · 切块 {{ jobDetail.summary.chunks }}
+          </span>
+        </div>
+        <p class="muted small">
+          页面状态：
+          <span v-for="(count, name) in jobDetail.summary.byStatus" :key="name" class="badge">
+            {{ name }} {{ count }}
+          </span>
+        </p>
+        <div class="table">
+          <div class="table-row table-head">
+            <span>文档</span>
+            <span>状态</span>
+            <span>版本</span>
+            <span>章节 / 切块</span>
+          </div>
+          <div v-for="doc in jobDetail.documents.slice(0, 50)" :key="doc.id" class="table-row">
+            <span>
+              {{ doc.title }}
+              <small v-if="doc.url" class="muted block mono">{{ doc.url }}</small>
+            </span>
+            <span class="badge">{{ doc.status }}</span>
+            <span>{{ doc.version }}</span>
+            <span>{{ doc.sections }} / {{ doc.chunks }}</span>
+          </div>
+          <p v-if="!jobDetail.documents.length" class="muted pad">该任务还没有入库文档。</p>
         </div>
       </div>
     </div>
