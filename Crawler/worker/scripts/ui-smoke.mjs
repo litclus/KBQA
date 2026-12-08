@@ -38,6 +38,10 @@ async function main() {
     check('chat composer', await page.locator('textarea').first().isVisible())
     check('kb selector', await page.getByText('知识库').first().isVisible())
     check('admin link', await page.getByText('管理后台').first().isVisible())
+    check(
+      'attachment button',
+      await page.getByRole('button', { name: /上传|上传文件|Upload/i }).first().isVisible()
+    )
 
     await page.goto(`${ADMIN}/admin/kbs`, { waitUntil: 'networkidle' })
     await page.waitForSelector('.topbar h1', { timeout: 25_000 })

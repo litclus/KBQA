@@ -242,15 +242,15 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
                 }
               }}
             />
-            <IconButton
-              size="m"
-              tone="primary"
-              icon={<IconPaperclipOutline16 />}
-              tooltip={t('uploadFile')}
-              disabled={importingHistory}
-              onClick={() => ensureApiKey() && fileInputRef.current?.click()}
-            />
           </span>
+          <IconButton
+            size="m"
+            tone="primary"
+            icon={<IconPaperclipOutline16 />}
+            tooltip={t('uploadFile')}
+            disabled={importingHistory}
+            onClick={() => ensureApiKey() && fileInputRef.current?.click()}
+          />
           <input
             ref={fileInputRef}
             type="file"
