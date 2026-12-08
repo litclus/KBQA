@@ -8,10 +8,11 @@
 
 ```text
 KBQA/
-  Backend/                 Nuxt 4 API（认证、知识库、后续 RAG/爬取 API）
+  Backend/                 NestJS API（认证、知识库、RAG/爬取 API）
     migrations/            public schema 迁移
-    server/api/            REST 路由
-    server/utils/          DB / Redis / 认证 / KB schema 生命周期
+    src/                   NestJS 入口、模块与路由兼容层
+    server/api/            REST 路由实现（按领域分层）
+    server/utils/          core / config / security / knowledge / ops
   Frontend/chat/            React + Rspack 聊天前端（Markdown、引用、会话侧栏）
   Frontend/admin/          React + Vite 独立管理后台（嵌套路由 + 固定侧栏）
   Shared/                  @kbqa/shared：Zod schema 与公共类型
@@ -37,7 +38,7 @@ KBQA/
 ## 当前已完成
 
 - pnpm monorepo、`@kbqa/shared` 类型与 Zod 契约。
-- Nuxt API：注册/登录/图形验证码、JWT + 刷新令牌、健康检查。
+- NestJS API：注册/登录/图形验证码、JWT + 刷新令牌、健康检查。
 - 知识库：每个 KB 独立 schema + NOLOGIN owner 角色；运行时 `kbqa_app` 通过 `SET LOCAL ROLE` 访问；删除时 schema/角色/成员关系一起清理。
 - 前端：React 聊天（Markdown、代码高亮、引用、会话侧栏）与独立 React 管理后台（嵌套路由 + 侧栏），同源 Cookie 登录。
 - 基础镜像：

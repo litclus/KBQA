@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 
 const processes = [
-  { name: 'api', command: 'node', args: ['Backend/.output/server/index.mjs'] },
+  { name: 'api', command: 'pnpm', args: ['--filter', '@kbqa/backend', 'start'] },
   { name: 'ws', command: 'pnpm', args: ['--filter', '@kbqa/ws', 'start'] },
   { name: 'ingest', command: 'pnpm', args: ['--filter', '@kbqa/crawler', 'ingest'] },
   { name: 'eval', command: 'pnpm', args: ['--filter', '@kbqa/backend', 'eval'] },

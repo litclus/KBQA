@@ -1,5 +1,5 @@
 import { createReadStream } from 'node:fs'
-import { defineEventHandler, getRequestURL, setHeader, setResponseStatus } from 'h3'
+import { defineEventHandler, getRequestURL, sendStream, setHeader, setResponseStatus } from 'h3'
 import { requireUser } from '../../../utils/security/auth'
 import { artifactPath, contentTypeFor, requireJobAccess } from '../../../utils/knowledge/crawl'
 

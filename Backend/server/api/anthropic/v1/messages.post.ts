@@ -55,7 +55,7 @@ export default defineEventHandler(async (event) => {
         .join('\n')}\n\n当前问题：${last.text}`
     : last.text
 
-  const port = env('NITRO_PORT', '3000')
+  const port = env('PORT', env('NITRO_PORT', '8080'))
   const sessionId = getHeader(event, 'x-kbqa-session') ?? ''
   const upstream = await fetch(`http://127.0.0.1:${port}/api/kbs/${kb.id}/chat`, {
     method: 'POST',
