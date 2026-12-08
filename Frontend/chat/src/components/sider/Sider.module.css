@@ -8,6 +8,7 @@
   padding: 6px 12px 0;
   border-right: 1px solid var(--dsw-alias-border-l1);
   background-color: var(--dsw-specific-sidebar-fill);
+  box-shadow: 12px 0 32px rgba(15, 23, 42, 0.035);
 }
 
 .top {
@@ -57,13 +58,19 @@
     0 -2px 2px rgba(72, 104, 178, 0.04),
     0 2px 2px rgba(106, 111, 117, 0.09),
     0 1px 2px rgba(72, 104, 178, 0.08);
-  transition: box-shadow 0.3s ease;
+  transition: box-shadow 0.3s ease, transform 120ms var(--ui-ease-out, ease-out);
 
-  &:hover {
-    box-shadow:
-      0 4px 4px 0 rgba(72, 104, 178, 0.04),
-      0 -3px 4px 0 rgba(72, 104, 178, 0.04),
-      0 6px 6px 0 rgba(106, 111, 117, 0.1);
+  &:active {
+    transform: scale(0.985);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      box-shadow:
+        0 4px 4px 0 rgba(72, 104, 178, 0.04),
+        0 -3px 4px 0 rgba(72, 104, 178, 0.04),
+        0 6px 6px 0 rgba(106, 111, 117, 0.1);
+    }
   }
 
   [data-ds-dark-theme] & {
@@ -142,9 +149,19 @@
   cursor: pointer;
   user-select: none;
   outline: none;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    transform 120ms var(--ui-ease-out, ease-out);
 
-  &:hover {
-    background-color: var(--dsw-specific-sidebar-nav-item-hover);
+  &:active {
+    transform: scale(0.985);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: var(--dsw-specific-sidebar-nav-item-hover);
+    }
   }
 
   &:focus-visible {
@@ -181,6 +198,14 @@
   align-items: center;
   gap: 16px;
   margin: 12px 0 0 16px;
+  animation: collapsedIn 200ms var(--ui-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+
+@keyframes collapsedIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
 }
 
 .collapsedGroup {
@@ -202,12 +227,27 @@
   bottom: 0;
   left: 0;
   z-index: 800;
+  transform: translateX(-100%);
+  transition: transform 300ms var(--ui-ease-drawer, cubic-bezier(0.32, 0.72, 0, 1));
+  will-change: transform;
+}
+
+.drawer.drawerVisible {
+  transform: translateX(0);
 }
 
 .drawerMask {
   position: absolute;
   inset: 0;
   z-index: 799;
+  background: rgba(15, 23, 42, 0.28);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.drawerMask.drawerVisible {
+  opacity: 1;
 }
 
 .mobile {

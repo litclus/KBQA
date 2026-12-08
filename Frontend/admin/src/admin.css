@@ -19,6 +19,39 @@ body {
   overflow: hidden;
   background: var(--dsw-alias-bg-base);
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+button,
+a,
+[role='button'] {
+  touch-action: manipulation;
+}
+
+button,
+[role='button'] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 button,
@@ -41,6 +74,7 @@ a {
   display: grid;
   grid-template-columns: 261px minmax(0, 1fr);
   height: 100%;
+  min-height: 100dvh;
   background: var(--dsw-alias-bg-base);
 }
 
@@ -98,6 +132,14 @@ a {
   color: var(--dsw-alias-label-secondary);
   font-size: 13px;
   text-decoration: none;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    transform 120ms var(--ui-ease-out, ease-out);
+}
+
+.nav-item:active {
+  transform: scale(0.985);
 }
 
 .nav-item svg {
@@ -116,6 +158,7 @@ a {
   background: var(--dsw-specific-sidebar-nav-item-active-accent);
   color: var(--dsw-alias-brand-text);
   font-weight: 500;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent);
 }
 
 .nav-item.active svg {
@@ -189,6 +232,9 @@ a {
   min-height: 60px;
   padding: 10px 28px;
   border-bottom: 1px solid var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 92%, transparent);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.025);
+  backdrop-filter: blur(10px);
 }
 
 .topbar h1 {
@@ -223,6 +269,26 @@ a {
 .content > * {
   width: 100%;
   max-width: 1180px;
+  animation: cardIn 280ms var(--ui-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+
+.content > *:nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.content > *:nth-child(3) {
+  animation-delay: 80ms;
+}
+
+.content > *:nth-child(4) {
+  animation-delay: 110ms;
+}
+
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 
 .card {
@@ -230,6 +296,15 @@ a {
   border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 14px;
   background: var(--dsw-alias-bg-layer-2);
+  box-shadow: var(--ui-shadow-1, 0 4px 12px rgba(15, 23, 42, 0.04));
+  transition: box-shadow 200ms ease, border-color 200ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card:hover {
+    border-color: color-mix(in srgb, var(--dsw-alias-border-l2) 70%, var(--dsw-alias-brand-primary));
+    box-shadow: var(--ui-shadow-2, 0 12px 28px rgba(15, 23, 42, 0.06));
+  }
 }
 
 .card-head {
@@ -288,6 +363,8 @@ a {
   background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);
   outline: none;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.025);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .field textarea {
@@ -325,6 +402,17 @@ a {
   color: var(--dsw-alias-label-primary);
   font-size: 13px;
   font-weight: 500;
+  cursor: pointer;
+  transition:
+    transform 120ms var(--ui-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    border-color 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .btn:hover:not(:disabled) {
@@ -341,6 +429,7 @@ a {
   border-color: var(--dsw-alias-button-primary-fill);
   background: var(--dsw-alias-button-primary-fill);
   color: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(57, 100, 254, 0.18);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -393,6 +482,11 @@ a {
   align-items: center;
   padding: 11px 8px;
   border-top: 1px solid var(--dsw-alias-border-l1);
+  transition: background-color 140ms ease;
+}
+
+.row:not(.row-head):hover {
+  background: color-mix(in srgb, var(--dsw-alias-interactive-bg-hover) 70%, transparent);
 }
 
 .row > span {
@@ -449,7 +543,15 @@ a {
   background: var(--dsw-alias-toast-bg);
   color: var(--dsw-static-neutral-bluish-00);
   font-size: 13px;
-  box-shadow: var(--dsw-shadow-lv3);
+  box-shadow: var(--ui-shadow-2, 0 12px 28px rgba(15, 23, 42, 0.12));
+  animation: toastIn 220ms var(--ui-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
 }
 
 .mobile-nav {
@@ -553,10 +655,25 @@ a {
 
   .mobile-nav {
     display: flex;
+    scrollbar-width: none;
+  }
+
+  .mobile-nav::-webkit-scrollbar {
+    display: none;
   }
 
   .content {
-    padding: 14px 14px 48px;
+    padding: 14px 14px calc(48px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .card {
+    padding: 15px 14px;
+    border-radius: 12px;
+  }
+
+  .card-head {
+    flex-wrap: wrap;
+    gap: 10px;
   }
 
   .row {
@@ -566,6 +683,24 @@ a {
 
   .row-head {
     display: none;
+  }
+
+  .graph-canvas,
+  .graph-stage {
+    height: 460px;
+    min-height: 460px;
+  }
+
+  .graph-controls .field {
+    flex-basis: 100%;
+  }
+
+  .graph-controls .checkline {
+    flex: 1 1 auto;
+  }
+
+  .graph-stats {
+    gap: 12px;
   }
 }
 
@@ -756,4 +891,22 @@ a {
     border-top: 1px solid var(--dsw-alias-border-l1);
     border-left: 0;
   }
+}
+
+/* Dark theme depth: light rgba shadows disappear on dark surfaces. */
+body[data-ds-dark-theme] .card {
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.32),
+    0 14px 32px rgba(0, 0, 0, 0.22);
+}
+
+body[data-ds-dark-theme] .topbar {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+body[data-ds-dark-theme] .field input,
+body[data-ds-dark-theme] .field select,
+body[data-ds-dark-theme] .field textarea {
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);
 }

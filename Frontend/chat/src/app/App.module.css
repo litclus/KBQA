@@ -14,6 +14,40 @@
   min-width: 0;
 }
 
+.siderSlot {
+  flex: 0 0 261px;
+  width: 261px;
+  min-width: 0;
+  overflow: hidden;
+  transition:
+    flex-basis 280ms var(--ui-ease-drawer, cubic-bezier(0.32, 0.72, 0, 1)),
+    width 280ms var(--ui-ease-drawer, cubic-bezier(0.32, 0.72, 0, 1));
+  will-change: flex-basis;
+}
+
+.siderSlot > * {
+  transition:
+    transform 280ms var(--ui-ease-drawer, cubic-bezier(0.32, 0.72, 0, 1)),
+    opacity 180ms ease,
+    visibility 0s;
+}
+
+.siderSlotCollapsed {
+  flex-basis: 0;
+  width: 0;
+}
+
+.siderSlotCollapsed > * {
+  transform: translateX(-18px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform 280ms var(--ui-ease-drawer, cubic-bezier(0.32, 0.72, 0, 1)),
+    opacity 180ms ease,
+    visibility 0s linear 280ms;
+}
+
 .content {
   position: relative;
   flex: 1;
