@@ -1,6 +1,7 @@
 import { Injectable, type OnApplicationBootstrap } from '@nestjs/common'
 import { ensureBootstrap } from '../server/utils/core/bootstrap.js'
 import { assertProductionConfig } from '../server/utils/config/env.js'
+import { warmupModels } from '../server/utils/knowledge/rag.js'
 
 @Injectable()
 export class BootstrapService implements OnApplicationBootstrap {
@@ -15,5 +16,11 @@ export class BootstrapService implements OnApplicationBootstrap {
         error instanceof Error ? error.message : error
       )
     }
+    void warmupModels().catch((error) => {
+      console.warn(
+        '[kbqa] model warmup failed:',
+        error instanceof Error ? error.message : error
+      )
+    })
   }
 }
