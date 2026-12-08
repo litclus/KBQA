@@ -21,6 +21,7 @@
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "vitest run",
     "test:watch": "vitest",
+    "verify": "node scripts/verify-all.mjs",
     "e2e": "node scripts/e2e-smoke.mjs",
     "e2e:ui": "docker exec kbqa-worker pnpm e2e:ui",
     "migrate": "pnpm --filter @kbqa/backend migrate",

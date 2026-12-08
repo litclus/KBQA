@@ -1,6 +1,6 @@
 import { useTranslate } from '../../i18n/index.js'
 import clsx from 'clsx'
-import { memo } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { IconRefreshOutline16, IconWarningOutline16 } from '../base/icons.js'
 import { describeReply } from '../../services/chat/describe.js'
 import { canContinueReply } from '../../services/chat/reply.js'
@@ -53,6 +53,18 @@ export const AssistantMessage = memo(function AssistantMessage({
     .join('\n\n')
   const copyText = responseText || notice?.text
   const waiting = streaming && view.steps.length === 0 && !view.answer && !message.thinking
+  const [elapsed, setElapsed] = useState(0)
+  useEffect(() => {
+    if (!waiting) {
+      setElapsed(0)
+      return
+    }
+    const started = Date.now()
+    const timer = window.setInterval(() => {
+      setElapsed(Math.floor((Date.now() - started) / 1000))
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [waiting])
   const summaryEntry = `${message.id}-summary`
   return (
     <div className={styles.message}>
@@ -75,10 +87,13 @@ export const AssistantMessage = memo(function AssistantMessage({
         />
       ) : null}
       {waiting ? (
-        <div className={styles.waiting}>
+        <div className={styles.waiting} role="status" aria-live="polite">
           {[0, 1, 2].map((index) => (
             <span key={index} className={styles.waitingDot} />
           ))}
+          <span className={styles.waitingLabel}>
+            {elapsed < 3 ? t('waitingForAnswerStart') : t('waitingForAnswer', { seconds: elapsed })}
+          </span>
         </div>
       ) : null}
       {notice?.presentation === 'response' ? (

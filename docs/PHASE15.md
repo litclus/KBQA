@@ -41,8 +41,8 @@
 
 - `pnpm -r typecheck` 通过。
 - `pnpm test`：28 个单测通过。
-- API E2E：14/14。
-- UI E2E：11/11（聊天、KB 选择、管理后台、创建/删除 KB、系统页）。
+- API E2E：`pnpm verify` 覆盖认证、KB、会话、聊天 SSE、附件、TTS、爬取、评测、API Key、管理端、图谱和真实模型回复。
+- UI E2E：14/14（聊天、附件按钮、KB 选择、管理后台、创建/删除 KB、系统页、知识图谱）。
 - 浏览器模拟：登录、上传 DOCX、提问、按附件回答、朗读按钮触发 TTS 200。
 - 图片：上传 PNG 后由 DeepSeek 多模态模型返回文字并写入 `attachments.text_content`。
 - 附件答案缓存命中约 146ms；原文件确认存在 PostgreSQL `bytea`。
