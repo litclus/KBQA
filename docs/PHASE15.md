@@ -3,8 +3,8 @@
 ## 后端
 
 - 用 NestJS 替换 Nuxt/Nitro。`Backend/src/main.ts` 启动 Nest，`AppModule` 负责模块装配。
-- 旧 H3 路由通过 `LegacyApiController` 兼容层继续提供 `/api/*`，按 URL 模式动态匹配 `server/api/**`。
-  这样可以先完成框架切换，再逐个把路由迁成原生 Controller。
+- 所有 API 都是原生 Nest Controller，按领域放在 `src/modules/{auth,public,kbs,chat,anthropic,speech,crawl,eval,admin,api-keys}`。
+- 不再保留 H3 路由兼容层，`h3` 依赖、`server/api` 和 `src/legacy` 已删除。
 - H3 的 `createError` 映射为 `{ data: { code, message, details } }`，兼容原有前端和 E2E。
 - SPA 由 Nest 内置 Express 静态中间件托管：`/`、`/login`、`/register` 使用聊天前端，`/admin/*` 使用管理后台。
 - `docker/app-entrypoint.mjs` 改为 `pnpm --filter @kbqa/backend start`，不再依赖 `.output/server/index.mjs`。
@@ -13,7 +13,7 @@
 
 - 迁移 `007_attachments.sql`：`attachments` 表，原文件存 `bytea`，同时保存 `sha256`、MIME、大小和解析文本。
 - `POST /api/anthropic/v1/files` 接收 multipart，使用 `officeparser` 解析 PDF、DOCX、PPTX、XLSX、ODF、RTF、CSV、Markdown、HTML、EPUB、TeX。
-- 纯文本和源码直接按 UTF-8 读取；图片保存原图但不做 OCR。
+- 纯文本和源码直接按 UTF-8 读取；图片上传时调用 DeepSeek 多模态模型识别文字/描述图片，结果写入 `text_content`。
 - 聊天适配层读取 Anthropic `document` / `image` block 的 `file_id`，通过 `attachmentContext` 注入本轮上下文。
 - 附件内容不参与检索 query，避免附件里的特殊字符破坏全文检索语法。
 
@@ -36,4 +36,5 @@
 - API E2E：14/14。
 - UI E2E：11/11（聊天、KB 选择、管理后台、创建/删除 KB、系统页）。
 - 浏览器模拟：登录、上传 DOCX、提问、按附件回答、朗读按钮触发 TTS 200。
+- 图片：上传 PNG 后由 DeepSeek 多模态模型返回文字并写入 `attachments.text_content`。
 - 附件答案缓存命中约 146ms；原文件确认存在 PostgreSQL `bytea`。

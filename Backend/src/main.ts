@@ -8,6 +8,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express'
 import express from 'express'
 import { config as loadEnv } from 'dotenv'
 import { AppModule } from './app.module.js'
+import { ApiExceptionFilter } from './common/api-exception.filter.js'
 import { recordRequest } from '../server/utils/core/metrics.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -72,9 +73,10 @@ function installMiddleware(app: NestExpressApplication) {
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
-    bodyParser: false,
     logger: ['error', 'warn']
   })
+  app.setGlobalPrefix('api')
+  app.useGlobalFilters(new ApiExceptionFilter())
   app.enableShutdownHooks()
   installMiddleware(app)
   await app.listen(port, '0.0.0.0')

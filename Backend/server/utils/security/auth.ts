@@ -1,13 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { hash as argonHash, verify as argonVerify } from '@node-rs/argon2'
 import { SignJWT, jwtVerify } from 'jose'
-import type { H3Event } from 'h3'
-import {
-  deleteCookie,
-  getCookie,
-  getHeader,
-  setCookie
-} from 'h3'
+import type { Request, Response } from 'express'
 import { appPool } from '../core/db'
 import { boolEnv, env, intEnv, isProd } from '../config/env'
 import { apiError } from '../core/http'
@@ -52,6 +46,19 @@ function cookieOptions(maxAge: number) {
   }
 }
 
+export function readCookie(req: Request, name: string): string | null {
+  const header = req.headers.cookie
+  if (!header) return null
+  for (const part of header.split(';')) {
+    const index = part.indexOf('=')
+    if (index < 0) continue
+    if (part.slice(0, index).trim() === name) {
+      return decodeURIComponent(part.slice(index + 1).trim())
+    }
+  }
+  return null
+}
+
 export async function hashPassword(password: string): Promise<string> {
   return argonHash(password)
 }
@@ -78,7 +85,9 @@ export async function signAccessToken(user: AuthUser): Promise<string> {
     .sign(jwtSecret())
 }
 
-export async function verifyAccessToken(token: string): Promise<{ sub: string; role: string } | null> {
+export async function verifyAccessToken(
+  token: string
+): Promise<{ sub: string; role: string } | null> {
   try {
     const { payload } = await jwtVerify(token, jwtSecret())
     if (!payload.sub) return null
@@ -116,17 +125,17 @@ async function createRefreshToken(userId: string): Promise<string> {
   return token
 }
 
-export async function issueSession(event: H3Event, user: AuthUser): Promise<void> {
+export async function issueSession(res: Response, user: AuthUser): Promise<void> {
   const accessTtl = intEnv('ACCESS_TOKEN_TTL_MINUTES', 30) * 60
   const refreshTtl = intEnv('REFRESH_TOKEN_TTL_DAYS', 30) * 24 * 60 * 60
   const access = await signAccessToken(user)
   const refresh = await createRefreshToken(user.id)
-  setCookie(event, ACCESS_COOKIE, access, cookieOptions(accessTtl))
-  setCookie(event, REFRESH_COOKIE, refresh, cookieOptions(refreshTtl))
+  res.cookie(ACCESS_COOKIE, access, cookieOptions(accessTtl * 1000))
+  res.cookie(REFRESH_COOKIE, refresh, cookieOptions(refreshTtl * 1000))
 }
 
-export async function rotateSession(event: H3Event): Promise<UserRow> {
-  const token = getCookie(event, REFRESH_COOKIE)
+export async function rotateSession(req: Request, res: Response): Promise<UserRow> {
+  const token = readCookie(req, REFRESH_COOKIE)
   if (!token) apiError('AUTH_REQUIRED', '缺少刷新令牌', 401)
 
   const result = await appPool.query<UserRow>(
@@ -144,7 +153,7 @@ export async function rotateSession(event: H3Event): Promise<UserRow> {
   await appPool.query(`UPDATE refresh_tokens SET revoked_at = now() WHERE token_hash = $1`, [
     hashToken(token)
   ])
-  await issueSession(event, {
+  await issueSession(res, {
     id: user.id,
     username: user.username,
     email: user.email,
@@ -154,21 +163,21 @@ export async function rotateSession(event: H3Event): Promise<UserRow> {
   return user
 }
 
-export async function revokeSession(event: H3Event): Promise<void> {
-  const token = getCookie(event, REFRESH_COOKIE)
+export async function revokeSession(req: Request, res: Response): Promise<void> {
+  const token = readCookie(req, REFRESH_COOKIE)
   if (token) {
     await appPool
       .query(`UPDATE refresh_tokens SET revoked_at = now() WHERE token_hash = $1`, [hashToken(token)])
       .catch(() => undefined)
   }
-  deleteCookie(event, ACCESS_COOKIE, { path: '/' })
-  deleteCookie(event, REFRESH_COOKIE, { path: '/' })
+  res.clearCookie(ACCESS_COOKIE, { path: '/' })
+  res.clearCookie(REFRESH_COOKIE, { path: '/' })
 }
 
-export async function getUserFromEvent(event: H3Event): Promise<UserRow | null> {
-  const bearerHeader = getHeader(event, 'authorization')
+export async function getUserFromRequest(req: Request): Promise<UserRow | null> {
+  const bearerHeader = req.headers.authorization
   const bearer = bearerHeader?.startsWith('Bearer ') ? bearerHeader.slice(7) : null
-  const token = bearer ?? getCookie(event, ACCESS_COOKIE) ?? null
+  const token = bearer ?? readCookie(req, ACCESS_COOKIE) ?? null
   if (!token) return null
 
   const payload = await verifyAccessToken(token)
@@ -201,14 +210,14 @@ export async function getUserFromEvent(event: H3Event): Promise<UserRow | null> 
   return null
 }
 
-export async function requireUser(event: H3Event): Promise<UserRow> {
-  const user = await getUserFromEvent(event)
+export async function requireUser(req: Request): Promise<UserRow> {
+  const user = await getUserFromRequest(req)
   if (!user) apiError('AUTH_REQUIRED', '请先登录', 401)
   return user
 }
 
-export async function requireAdmin(event: H3Event): Promise<UserRow> {
-  const user = await requireUser(event)
+export async function requireAdmin(req: Request): Promise<UserRow> {
+  const user = await requireUser(req)
   if (user.api_key_id) {
     apiError('FORBIDDEN', 'API Key 不能访问管理端接口', 403)
   }
@@ -216,11 +225,11 @@ export async function requireAdmin(event: H3Event): Promise<UserRow> {
   return user
 }
 
-export function assertSameOrigin(event: H3Event): void {
+export function assertSameOrigin(req: Request): void {
   if (!isProd) return
-  const origin = getHeader(event, 'origin')
+  const origin = req.headers.origin
   if (!origin) return
-  const host = getHeader(event, 'host')
+  const host = req.headers.host
   try {
     if (new URL(origin).host !== host) {
       apiError('FORBIDDEN', '非法请求来源', 403)
@@ -230,11 +239,13 @@ export function assertSameOrigin(event: H3Event): void {
   }
 }
 
-export function clientIp(event: H3Event): string {
+export function clientIp(req: Request): string {
+  const forwarded = req.headers['x-forwarded-for']
+  const value = Array.isArray(forwarded) ? forwarded[0] : forwarded
   return (
-    getHeader(event, 'x-forwarded-for')?.split(',')[0]?.trim() ||
-    getHeader(event, 'x-real-ip') ||
-    event.node.req.socket.remoteAddress ||
+    value?.split(',')[0]?.trim() ||
+    (typeof req.headers['x-real-ip'] === 'string' ? req.headers['x-real-ip'] : undefined) ||
+    req.socket.remoteAddress ||
     'unknown'
   )
 }

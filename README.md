@@ -10,10 +10,10 @@
 KBQA/
   Backend/                 NestJS API（认证、知识库、RAG/爬取 API）
     migrations/            public schema 迁移（含 attachments bytea）
-    src/                   NestJS 入口、模块、H3 路由兼容层
-    server/api/            REST 路由实现（按领域组织）
+    src/main.ts            NestJS 启动入口
+    src/modules/           auth / public / kbs / chat / anthropic / speech / crawl / eval / admin / api-keys
+    src/common/            守卫、当前用户、异常过滤器
     server/utils/          core / config / security / knowledge / ops
-      knowledge/graph.ts   LangGraph 检索问答编排
   Frontend/chat/            React + Rspack 聊天前端（Markdown、引用、会话侧栏）
   Frontend/admin/          React + Vite 独立管理后台（嵌套路由 + 固定侧栏）
   Shared/                  @kbqa/shared：Zod schema 与公共类型

@@ -1,9 +1,12 @@
 import { createHash } from 'node:crypto'
 import { extname } from 'node:path'
 import { parseOffice, type FileTypeAlias, type SupportedFileType } from 'officeparser'
+import { HumanMessage } from '@langchain/core/messages'
+import { ChatOpenAI } from '@langchain/openai'
 import { appPool } from '../core/db'
-import { env } from '../config/env'
+import { env, intEnv } from '../config/env'
 import { apiError } from '../core/http'
+import { getProviderConfig } from '../config/providers'
 
 export type AttachmentStatus = 'parsed' | 'image' | 'failed'
 
@@ -92,10 +95,58 @@ export type ParsedAttachment = {
   error?: string
 }
 
+const modelText = (content: unknown): string => {
+  if (typeof content === 'string') return content
+  if (!Array.isArray(content)) return ''
+  return content
+    .map((part) =>
+      typeof part === 'string' ? part : String((part as { text?: string }).text ?? '')
+    )
+    .join('')
+}
+
+/** Multimodal model OCR for images; DeepSeek accepts image_url data URLs. */
+async function recognizeImage(buffer: Buffer, filename: string, mimeType: string): Promise<string> {
+  if (mimeType === 'image/svg+xml' || filename.toLowerCase().endsWith('.svg')) {
+    return `图片附件：${filename}（SVG 矢量图）`
+  }
+  const provider = await getProviderConfig('completions')
+  if (!provider.apiKey) throw new Error('未配置 Completions API Key，无法识别图片')
+  const model = new ChatOpenAI({
+    apiKey: provider.apiKey,
+    model: provider.model || env('COMPLETIONS_MODEL', 'deepseek-chat'),
+    temperature: 0,
+    maxTokens: Math.min(intEnv('ATTACHMENT_OCR_MAX_TOKENS', 2000), 8000),
+    configuration: {
+      baseURL: provider.baseUrl || 'https://api.openai.com/v1',
+      defaultHeaders: provider.session
+        ? { 'x-opencode-session': provider.session }
+        : undefined
+    }
+  })
+  const response = await model.invoke([
+    new HumanMessage({
+      content: [
+        {
+          type: 'text',
+          text: '请提取这张图片中的全部文字，保持原有顺序和表格结构；如果没有文字，就用简洁的中文描述图片内容。只返回结果，不要解释。'
+        },
+        {
+          type: 'image_url',
+          image_url: { url: `data:${mimeType || 'image/png'};base64,${buffer.toString('base64')}` }
+        }
+      ] as never
+    })
+  ])
+  const text = modelText(response.content).trim()
+  return text || `图片附件：${filename}`
+}
+
 /**
  * Extract searchable text from an uploaded attachment. Office/PDF parsing is
  * delegated to officeparser; plain text and source files are read directly.
- * Images are stored for preview but have no text layer.
+ * Images are sent to the configured multimodal model, which extracts text or
+ * describes the image, so no local OCR stack is needed.
  */
 export async function parseAttachment(
   buffer: Buffer,
@@ -104,7 +155,8 @@ export async function parseAttachment(
 ): Promise<ParsedAttachment> {
   const ext = extname(filename).slice(1).toLowerCase()
   if (isImageFile(filename, mimeType)) {
-    return { text: null, status: 'image' }
+    const text = await recognizeImage(buffer, filename, mimeType)
+    return { text, status: 'parsed' }
   }
   if (buffer.length > MAX_ATTACHMENT_BYTES) {
     throw new Error(`附件超过 ${Math.round(MAX_ATTACHMENT_BYTES / 1024 / 1024)}MB 限制`)

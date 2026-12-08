@@ -1,7 +1,19 @@
-import { createError, getQuery, getRouterParam, type H3Event } from 'h3'
+import { HttpException } from '@nestjs/common'
 import { paginationQuerySchema, pageMeta, type ApiErrorCode } from '@kbqa/shared'
 
 export { pageMeta }
+
+/** API error carrying the public error code used by the frontend and E2E. */
+export class ApiException extends HttpException {
+  constructor(
+    readonly code: ApiErrorCode,
+    message: string,
+    statusCode: number,
+    readonly details?: unknown
+  ) {
+    super({ data: { code, message, details } }, statusCode)
+  }
+}
 
 export function apiError(
   code: ApiErrorCode,
@@ -9,21 +21,11 @@ export function apiError(
   statusCode: number,
   details?: unknown
 ): never {
-  throw createError({
-    statusCode,
-    statusMessage: message,
-    data: { code, message, details }
-  })
+  throw new ApiException(code, message, statusCode, details)
 }
 
-export function requireRouteParam(event: H3Event, name: string): string {
-  const value = getRouterParam(event, name)
-  if (!value) apiError('VALIDATION_FAILED', `缺少路径参数 ${name}`, 400)
-  return value
-}
-
-export function pagination(event: H3Event) {
-  const parsed = paginationQuerySchema.safeParse(getQuery(event))
+export function pagination(query: unknown) {
+  const parsed = paginationQuerySchema.safeParse(query ?? {})
   if (!parsed.success) {
     apiError('VALIDATION_FAILED', '分页参数不正确', 400, parsed.error.issues)
   }
