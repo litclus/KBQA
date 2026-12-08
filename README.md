@@ -2,17 +2,18 @@
 
 面向网站/文档的知识库问答系统。目标形态是：自动爬取网站与文档，按章节构建知识库，pgvector + BM25 混合召回，Qwen3 重排，前端对话 + 后台管理。
 
-当前已完成 **Phase 1–14**，覆盖爬取、章节解析、混合检索、对话、异步评测、跨库检索、运维加固，以及 React 聊天前端与独立管理后台。
+当前已完成 **Phase 1–15**，覆盖爬取、章节解析、混合检索、对话、异步评测、跨库检索、运维加固，以及 React 聊天前端、独立管理后台和 NestJS API。
 
 ## 目录
 
 ```text
 KBQA/
   Backend/                 NestJS API（认证、知识库、RAG/爬取 API）
-    migrations/            public schema 迁移
-    src/                   NestJS 入口、模块与路由兼容层
-    server/api/            REST 路由实现（按领域分层）
+    migrations/            public schema 迁移（含 attachments bytea）
+    src/                   NestJS 入口、模块、H3 路由兼容层
+    server/api/            REST 路由实现（按领域组织）
     server/utils/          core / config / security / knowledge / ops
+      knowledge/graph.ts   LangGraph 检索问答编排
   Frontend/chat/            React + Rspack 聊天前端（Markdown、引用、会话侧栏）
   Frontend/admin/          React + Vite 独立管理后台（嵌套路由 + 固定侧栏）
   Shared/                  @kbqa/shared：Zod schema 与公共类型
@@ -39,6 +40,8 @@ KBQA/
 
 - pnpm monorepo、`@kbqa/shared` 类型与 Zod 契约。
 - NestJS API：注册/登录/图形验证码、JWT + 刷新令牌、健康检查。
+- 附件：`POST /api/anthropic/v1/files`，原文件以 PostgreSQL `bytea` 保存，文本用 `officeparser` 解析后注入对话上下文。
+- RAG 编排：LangGraph `lookup -> retrieve -> rerank -> generate`，保留流式输出、检索缓存和答案缓存。
 - 知识库：每个 KB 独立 schema + NOLOGIN owner 角色；运行时 `kbqa_app` 通过 `SET LOCAL ROLE` 访问；删除时 schema/角色/成员关系一起清理。
 - 前端：React 聊天（Markdown、代码高亮、引用、会话侧栏）与独立 React 管理后台（嵌套路由 + 侧栏），同源 Cookie 登录。
 - 基础镜像：

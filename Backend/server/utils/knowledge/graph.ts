@@ -15,6 +15,7 @@ export type RagEvent =
 export type RagInput = {
   query: string
   retrievalQuery?: string
+  extraContext?: string
   history: string
   kb: Kb
   emit: (event: RagEvent) => void
@@ -26,6 +27,7 @@ type CachedAnswer = { answer: string; sources: Source[] }
 const RagState = Annotation.Root({
   query: Annotation<string>(),
   retrievalQuery: Annotation<string>(),
+  extraContext: Annotation<string>({ reducer: (_previous, next) => next, default: () => '' }),
   history: Annotation<string>(),
   kb: Annotation<Kb>(),
   hits: Annotation<SearchHit[]>({ reducer: (_previous, next) => next, default: () => [] }),
@@ -46,9 +48,9 @@ const RagState = Annotation.Root({
   })
 })
 
-const answerCacheKey = async (kb: Kb, query: string): Promise<string> =>
+const answerCacheKey = async (kb: Kb, query: string, context: string): Promise<string> =>
   `kbqa:answer:${kb.id}:${await getKbVersion(kb.id)}:${env('CACHE_VERSION', '1')}:${createHash('sha1')
-    .update(query.trim().toLowerCase())
+    .update(`${query}\n${context}`.trim().toLowerCase())
     .digest('hex')}`
 
 const cacheEnabled = (kb: Kb) =>
@@ -66,7 +68,7 @@ function textOf(content: unknown): string {
 
 async function lookupCache(state: typeof RagState.State) {
   if (state.history || !cacheEnabled(state.kb)) return {}
-  const key = await answerCacheKey(state.kb, state.query)
+  const key = await answerCacheKey(state.kb, state.query, state.extraContext)
   const cached = await getJson<CachedAnswer>(key).catch(() => null)
   return { cacheKey: key, cached: cached ?? null }
 }
@@ -113,7 +115,7 @@ async function rerankHits(state: typeof RagState.State) {
 
 async function generate(state: typeof RagState.State) {
   const { hits, sources } = state
-  if (!hits.length) {
+  if (!hits.length && !state.extraContext.trim()) {
     const answer = '知识库中没有找到足够信息来回答这个问题。'
     state.emit({ type: 'token', text: answer })
     return { answer }
@@ -127,7 +129,8 @@ async function generate(state: typeof RagState.State) {
     state.history ? `对话历史：\n${state.history}\n\n当前问题：${state.query}` : state.query,
     hits,
     state.kb.settings?.systemPrompt,
-    state.kb.settings?.answerLanguage
+    state.kb.settings?.answerLanguage,
+    state.extraContext
   )
   const model = new ChatOpenAI({
     apiKey: provider.apiKey,
@@ -183,6 +186,7 @@ export async function runRagGraph(input: RagInput): Promise<{ answer: string; so
     {
       query: input.query,
       retrievalQuery: input.retrievalQuery?.trim() || input.query,
+      extraContext: input.extraContext ?? '',
       history: input.history,
       kb: input.kb,
       hits: [],

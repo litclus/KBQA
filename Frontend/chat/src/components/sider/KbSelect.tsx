@@ -14,16 +14,17 @@ export const KbSelect = () => {
     void load()
   }, [load])
 
+  useEffect(() => {
+    if (selectedId) void syncKbSessions(selectedId)
+  }, [selectedId])
+
   return (
     <div className={styles.wrap}>
       <span className={styles.label}>知识库</span>
       <Select
         value={selectedId ?? ''}
         options={kbs.map((kb) => ({ value: kb.id, label: kb.name }))}
-        onChange={(id) => {
-          select(id)
-          void syncKbSessions(id)
-        }}
+        onChange={select}
         placeholder="暂无可用知识库"
         ariaLabel="知识库"
         disabled={!kbs.length}

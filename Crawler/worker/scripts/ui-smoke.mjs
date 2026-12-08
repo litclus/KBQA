@@ -2,6 +2,7 @@
 import { chromium } from 'playwright'
 
 const BASE = (process.env.UI_BASE_URL || 'http://nginx').replace(/\/$/, '')
+const ADMIN = (process.env.UI_ADMIN_URL || BASE).replace(/\/$/, '')
 const USERNAME = process.env.E2E_USERNAME || 'litclus'
 const PASSWORD = process.env.E2E_PASSWORD || 'litclus'
 const SHOT_DIR = process.env.UI_SCREENSHOT_DIR || '/tmp'
@@ -38,7 +39,7 @@ async function main() {
     check('kb selector', await page.getByText('知识库').first().isVisible())
     check('admin link', await page.getByText('管理后台').first().isVisible())
 
-    await page.goto(`${BASE}/admin/kbs`, { waitUntil: 'networkidle' })
+    await page.goto(`${ADMIN}/admin/kbs`, { waitUntil: 'networkidle' })
     await page.waitForSelector('.topbar h1', { timeout: 25_000 })
     check('admin title', (await page.locator('.topbar h1').textContent())?.includes('知识库'))
     check('admin sidebar', await page.getByText('系统与告警').first().isVisible())
@@ -54,7 +55,7 @@ async function main() {
     await page.getByText('知识库已删除').waitFor({ timeout: 10_000 })
     check('delete kb via UI', true)
 
-    await page.goto(`${BASE}/admin/system`, { waitUntil: 'networkidle' })
+    await page.goto(`${ADMIN}/admin/system`, { waitUntil: 'networkidle' })
     await page.waitForTimeout(1000)
     check('system status', await page.getByText('系统状态').first().isVisible())
     check('alerts', await page.getByText('告警').first().isVisible())

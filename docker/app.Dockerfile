@@ -37,8 +37,7 @@ RUN pnpm --filter @kbqa/chat build \
 FROM node:22-bookworm-slim AS runtime
 
 ENV NODE_ENV=production \
-    NITRO_HOST=0.0.0.0 \
-    NITRO_PORT=3000 \
+    PORT=3000 \
     WS_PORT=3001 \
     PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 \
     NPM_CONFIG_REGISTRY=https://registry.npmmirror.com

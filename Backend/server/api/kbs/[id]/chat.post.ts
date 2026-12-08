@@ -88,6 +88,7 @@ export default defineEventHandler(async (event) => {
     const result = await runRagGraph({
       query: input.message,
       retrievalQuery: input.query,
+      extraContext: input.context,
       history,
       kb,
       signal: abortController.signal,

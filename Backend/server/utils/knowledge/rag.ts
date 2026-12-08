@@ -186,7 +186,8 @@ export function buildPrompt(
   question: string,
   hits: SearchHit[],
   systemPrompt?: string,
-  answerLanguage?: string
+  answerLanguage?: string,
+  extraContext?: string
 ): {
   system: string
   user: string
@@ -194,6 +195,9 @@ export function buildPrompt(
   const budget = intEnv('MAX_CONTEXT_CHARS', 12000)
   let used = 0
   const contexts: string[] = []
+  if (extraContext?.trim()) {
+    contexts.push(`[附件内容]\n${extraContext.trim()}`)
+  }
   for (const [index, hit] of hits.entries()) {
     const header = `[${index + 1}] ${hit.title}${hit.path ? ` > ${hit.path}` : ''}${
       hit.pageFrom ? ` (第 ${hit.pageFrom} 页)` : ''

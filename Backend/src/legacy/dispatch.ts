@@ -38,15 +38,19 @@ function sendError(res: ServerResponse, error: unknown) {
   if (status >= 500) console.error('[api]', error)
   res.statusCode = status
   res.setHeader('content-type', 'application/json; charset=utf-8')
-  res.end(
-    JSON.stringify({
-      error: {
-        code: data?.code ?? 'INTERNAL',
-        message: message || 'Internal server error',
-        ...(data?.details === undefined ? {} : { details: data.details })
-      }
-    })
-  )
+  const payload = {
+    data: {
+      code: data?.code ?? 'INTERNAL',
+      message: message || 'Internal server error',
+      ...(data?.details === undefined ? {} : { details: data.details })
+    },
+    error: {
+      code: data?.code ?? 'INTERNAL',
+      message: message || 'Internal server error'
+    },
+    message: message || 'Internal server error'
+  }
+  res.end(JSON.stringify(payload))
 }
 
 /**

@@ -28,8 +28,10 @@ export type ChatMessage = z.infer<typeof chatMessageSchema>
 
 export const chatRequestSchema = z.object({
   message: z.string().min(1).max(8000),
-  /** Optional retrieval query when `message` carries attachment context. */
+  /** Optional retrieval query when it differs from the display message. */
   query: z.string().max(8000).optional(),
+  /** Parsed attachment text injected as retrieval context for this turn. */
+  context: z.string().max(60000).optional(),
   sessionId: z.string().uuid().optional()
 })
 export type ChatRequest = z.infer<typeof chatRequestSchema>

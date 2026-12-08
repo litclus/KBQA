@@ -73,7 +73,8 @@ export default defineEventHandler(async (event) => {
   if (lastUserIndex < 0) apiError('VALIDATION_FAILED', '缺少用户消息', 400)
   const last = turns[lastUserIndex]!
   const attachmentText = await attachmentContext(user.id, last.files)
-  const message = [attachmentText, last.text].filter(Boolean).join('\n\n')
+  const message = last.text || '请总结附件内容'
+  const query = last.text || '总结附件内容'
 
   const port = env('PORT', env('NITRO_PORT', '8080'))
   const sessionId = getHeader(event, 'x-kbqa-session') ?? ''
@@ -85,7 +86,8 @@ export default defineEventHandler(async (event) => {
     },
     body: JSON.stringify({
       message,
-      query: last.text || '总结附件内容',
+      query,
+      ...(attachmentText ? { context: attachmentText } : {}),
       ...(sessionId ? { sessionId } : {})
     })
   }).catch((error) => {

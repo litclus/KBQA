@@ -95,7 +95,6 @@ export const syncServerSessions = async (kbId?: string) => {
       updatedAt: Date.parse(summary.updatedAt),
       kbId: kb,
       messages,
-      rootMessageId: messages[0]?.id ?? null
     }
     await db.saveSession(session).catch(() => undefined)
   }
