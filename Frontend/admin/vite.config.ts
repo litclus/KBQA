@@ -20,6 +20,11 @@ export default defineConfig(({ command }) => {
         '/api': {
           target: process.env.API_PROXY || 'http://127.0.0.1:8080',
           changeOrigin: true
+        },
+        '/ws': {
+          target: process.env.WS_PROXY || 'ws://127.0.0.1:3001',
+          ws: true,
+          changeOrigin: true
         }
       }
     },
