@@ -42,6 +42,7 @@ KBQA/
 - NestJS API：注册/登录/图形验证码、JWT + 刷新令牌、健康检查。
 - 附件：`POST /api/anthropic/v1/files`，原文件以 PostgreSQL `bytea` 保存，文本用 `officeparser` 解析后注入对话上下文。
 - RAG 编排：LangGraph `lookup -> retrieve -> rerank -> generate`，保留流式输出、检索缓存和答案缓存。
+- 知识图谱：`GET /api/kbs/:id/graph` 从文档、章节、实体和共现关系生成节点/边；管理后台 `/admin/graph` 提供力导向网络、搜索、筛选和关联详情。
 - 知识库：每个 KB 独立 schema + NOLOGIN owner 角色；运行时 `kbqa_app` 通过 `SET LOCAL ROLE` 访问；删除时 schema/角色/成员关系一起清理。
 - 前端：React 聊天（Markdown、代码高亮、引用、会话侧栏）与独立 React 管理后台（嵌套路由 + 侧栏），同源 Cookie 登录。
 - 基础镜像：

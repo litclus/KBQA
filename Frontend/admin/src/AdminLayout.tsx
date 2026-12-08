@@ -4,6 +4,7 @@ import styles from './Sider.module.css'
 
 const NAV = [
   { to: '/kbs', label: '知识库', icon: 'M4 5.5A1.5 1.5 0 0 1 5.5 4H10v16H5.5A1.5 1.5 0 0 1 4 18.5zM14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14z' },
+  { to: '/graph', label: '知识图谱', icon: 'M12 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM5 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 9v3M8 15l2-3M16 15l-2-3' },
   { to: '/settings', label: '知识库配置', icon: 'M4 7h16M4 12h16M4 17h16' },
   { to: '/providers', label: 'API 配置', icon: 'M21 8a5 5 0 0 1-6.5 4.8L8 19.3A2 2 0 1 1 5 16.3l6.5-6.5A5 5 0 1 1 21 8z' },
   { to: '/crawl', label: '爬取任务', icon: 'M12 4a8 8 0 1 0 8 8M3 12l3-3m15 3-3-3M12 4v4m0 8v4' },

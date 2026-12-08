@@ -10,6 +10,7 @@ import { CrawlModule } from './modules/crawl/crawl.module'
 import { EvalModule } from './modules/eval/eval.module'
 import { AdminModule } from './modules/admin/admin.module'
 import { ApiKeysModule } from './modules/api-keys/api-keys.module'
+import { GraphModule } from './modules/graph/graph.module'
 
 @Module({
   imports: [
@@ -22,7 +23,8 @@ import { ApiKeysModule } from './modules/api-keys/api-keys.module'
     CrawlModule,
     EvalModule,
     AdminModule,
-    ApiKeysModule
+    ApiKeysModule,
+    GraphModule
   ],
   providers: [BootstrapService]
 })

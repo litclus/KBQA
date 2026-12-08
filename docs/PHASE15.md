@@ -29,6 +29,14 @@
 
 缓存键包含 KB 版本、查询和附件上下文，KB 设置变更或重新 ingest 会自然失效。
 
+## 知识图谱
+
+- `GET /api/kbs/:id/graph` 返回 `nodes` / `edges` / `stats`。
+- 节点：文档、章节、实体；实体来自 `sections.entities`，为空时回退到 `keywords`。
+- 边：文档包含章节、章节提及实体、同章节实体共现。
+- 管理后台 `/admin/graph` 使用 `d3-force` 力导向图，支持缩放、平移、拖拽节点、搜索高亮、章节/实体筛选和关联详情。
+- 聊天侧栏增加“知识图谱”入口，带上当前 KB 打开后台图谱页。
+
 ## 验证
 
 - `pnpm -r typecheck` 通过。

@@ -60,6 +60,11 @@ async function main() {
     check('system status', await page.getByText('系统状态').first().isVisible())
     check('alerts', await page.getByText('告警').first().isVisible())
 
+    await page.goto(`${ADMIN}/admin/graph`, { waitUntil: 'networkidle' })
+    await page.waitForTimeout(1000)
+    check('knowledge graph page', await page.getByText('知识图谱 / 关系网络').first().isVisible())
+    check('knowledge graph controls', await page.getByText('显示实体').first().isVisible())
+
     check('no page errors', pageErrors.length === 0, pageErrors.join('; '))
   } catch (error) {
     failures += 1

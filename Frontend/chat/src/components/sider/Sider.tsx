@@ -115,6 +115,24 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
       </div>
       <div className={styles.bottom}>
         {isAdmin ? (
+          <a
+            className={styles.settings}
+            href={`${__ADMIN_URL__.replace(/\/kbs\/?$/, '')}/graph${selectedKb ? `?kb=${selectedKb}` : ''}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <span className={styles.settingsIcon}>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6">
+                <circle cx="12" cy="5" r="2.4" />
+                <circle cx="5" cy="18" r="2.4" />
+                <circle cx="19" cy="18" r="2.4" />
+                <path d="M12 7.4v4.2M10.2 12.6 6.6 16M13.8 12.6 17.4 16" />
+              </svg>
+            </span>
+            <span className={styles.settingsLabel}>知识图谱</span>
+          </a>
+        ) : null}
+        {isAdmin ? (
           <a className={styles.settings} href={__ADMIN_URL__}>
             <span className={styles.settingsIcon}>
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6">

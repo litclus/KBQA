@@ -13,6 +13,7 @@ import { EvalPage } from './pages/EvalPage'
 import { AccessPage } from './pages/AccessPage'
 import { SystemPage } from './pages/SystemPage'
 import { AuditPage } from './pages/AuditPage'
+import { GraphPage } from './pages/GraphPage'
 import './theme.css'
 import './admin.css'
 
@@ -24,6 +25,7 @@ createRoot(document.getElementById('root') as HTMLElement).render(
           <Route element={<AdminLayout />}>
             <Route index element={<Navigate to="kbs" replace />} />
             <Route path="kbs" element={<KbsPage />} />
+            <Route path="graph" element={<GraphPage />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="providers" element={<ProvidersPage />} />
             <Route path="crawl" element={<CrawlPage />} />
