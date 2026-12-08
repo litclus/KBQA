@@ -146,13 +146,15 @@ const hasFile = (body: CreateMessageRequest) =>
 export async function* streamMessage(
   apiKey: string,
   body: CreateMessageRequest,
-  signal: AbortSignal
+  signal: AbortSignal,
+  sessionId?: string
 ): AsyncGenerator<MessageStreamEvent> {
   const response = await request(`${ANTHROPIC_BASE_URL}/messages`, {
     method: 'POST',
     headers: {
       ...anthropicHeaders(apiKey, hasFile(body)),
       ...(currentKbId() ? { 'x-kbqa-kb': currentKbId() as string } : {}),
+      ...(sessionId ? { 'x-kbqa-session': sessionId } : {}),
       'Content-Type': 'application/json',
       Accept: 'text/event-stream',
     },

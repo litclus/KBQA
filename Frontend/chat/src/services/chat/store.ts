@@ -2,6 +2,13 @@ import { create } from 'zustand'
 import { getAbortReason, throwIfAborted } from '../../utils/abort.js'
 import { createId } from '../../utils/id.js'
 import { ApiError, streamMessage } from '../api/client.js'
+import { currentKbId } from '../kb.js'
+import {
+  deleteServerSession,
+  ensureServerSession,
+  renameServerSession,
+  syncServerSessions,
+} from '../server-sessions.js'
 import type { ChatModel, CreateMessageRequest } from '../api/types.js'
 import { extractFileIds, getFileErrorCode, isRetryableApiError } from '../api/errors.js'
 import {
@@ -306,9 +313,11 @@ export const initChat = (): Promise<void> => {
   set({ initError: false })
   initTask = (async () => {
     try {
-      const summaries = await db.loadSessionSummaries()
+      const local = await db.loadSessionSummaries().catch(() => [] as SessionSummary[])
+      await syncServerSessions(currentKbId() ?? undefined).catch(() => undefined)
+      const merged = await db.loadSessionSummaries().catch(() => local)
       if (epoch === historyEpoch) {
-        set({ ready: true, sessions: sortSessions(summaries) })
+        set({ ready: true, sessions: sortSessions(merged) })
       }
     } catch (error) {
       if (epoch === historyEpoch) {
@@ -322,6 +331,13 @@ export const initChat = (): Promise<void> => {
     }
   })()
   return initTask
+}
+
+/** Refresh the session list after the user switches knowledge base. */
+export const syncKbSessions = async (kbId: string): Promise<void> => {
+  await syncServerSessions(kbId).catch(() => undefined)
+  const summaries = await db.loadSessionSummaries().catch(() => [] as SessionSummary[])
+  set({ sessions: sortSessions(summaries) })
 }
 
 /** 同一会话合并并发读取；切换只改变 activeId，旧请求不会把界面切回去。 */
@@ -482,6 +498,7 @@ export const renameSession = (id: string, title: string) => {
     }))
     void db.renameSession(id, title).catch(db.reportStorageError('rename session'))
   }
+  void renameServerSession(id, title, getSession(id)?.kbId ?? currentKbId() ?? undefined)
 }
 
 /**
@@ -499,6 +516,7 @@ const removeSessionData = async (id: string): Promise<boolean> => {
     return false
   }
   const epoch = historyEpoch
+  const kbId = getSession(id)?.kbId ?? currentKbId() ?? undefined
   deletingSessions.add(id)
   try {
     getStreamController(id)?.abort()
@@ -508,6 +526,7 @@ const removeSessionData = async (id: string): Promise<boolean> => {
       return false
     }
     await db.deleteSession(id)
+    await deleteServerSession(id, kbId).catch(() => undefined)
     if (epoch !== historyEpoch) {
       return true
     }
@@ -572,9 +591,10 @@ export const sendMessage = (targetSessionId: string | null) => {
   if (sessionId === null) {
     const session: Session = {
       id: createId(),
-      title: '',
+      title: text.slice(0, 40) || '新对话',
       createdAt: now,
       updatedAt: now,
+      kbId: currentKbId() ?? undefined,
       messages: [],
       rootMessageId: null,
     }
@@ -1007,6 +1027,12 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
       try {
         const prepared = await prepareFiles(sessionId, request, controller.signal)
         preparing = false
+        const currentSession = getSession(sessionId)
+        await ensureServerSession(
+          sessionId,
+          currentSession?.title || prepared.question.content.slice(0, 40),
+          currentSession?.kbId
+        ).catch(() => undefined)
         // 附件就绪后获取本轮信息；续写沿用原回答快照，重新生成的快照独立保存。
         const latestReminder = prepared.prefix
           ? prepared.prefix.latestReminder
@@ -1032,7 +1058,8 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
             tools: serverTools(initial.search ?? false),
             ...(titleRequests.has(controller) ? { title: { enabled: true } } : {}),
           },
-          controller.signal
+          controller.signal,
+          sessionId
         )
         const blockIndexes = new Map<number, number>()
         for await (const event of events) {

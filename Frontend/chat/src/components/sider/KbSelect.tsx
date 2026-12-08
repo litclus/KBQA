@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Select } from '../base/Select.js'
 import { useKb } from '../../services/kb.js'
+import { syncKbSessions } from '../../services/chat/store.js'
 import styles from './KbSelect.module.css'
 
 export const KbSelect = () => {
@@ -19,7 +20,10 @@ export const KbSelect = () => {
       <Select
         value={selectedId ?? ''}
         options={kbs.map((kb) => ({ value: kb.id, label: kb.name }))}
-        onChange={select}
+        onChange={(id) => {
+          select(id)
+          void syncKbSessions(id)
+        }}
         placeholder="暂无可用知识库"
         ariaLabel="知识库"
         disabled={!kbs.length}

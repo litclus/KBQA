@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
 import { IconPanelLeftOutline16, IconSettingsOutline16, NewChatIcon } from '../base/icons.js'
 import { setSiderCollapsed } from '../../services/settings.js'
+import { useKb } from '../../services/kb.js'
 import { groupSessions } from '../../services/chat/sessionGroups.js'
 import { newChat, removeSession, useChatStore } from '../../services/chat/store.js'
 import type { SessionSummary } from '../../services/chat/types.js'
@@ -21,9 +22,14 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
   const t = useTranslate()
   const sessions = useChatStore((state) => state.sessions)
   const activeId = useChatStore((state) => state.activeId)
+  const selectedKb = useKb((state) => state.selectedId)
   const [now, setNow] = useState(Date.now)
   const [isAdmin, setIsAdmin] = useState(false)
-  const groups = useMemo(() => groupSessions(sessions, now, t), [sessions, now, t])
+  const visibleSessions = useMemo(
+    () => sessions.filter((session) => !session.kbId || !selectedKb || session.kbId === selectedKb),
+    [sessions, selectedKb]
+  )
+  const groups = useMemo(() => groupSessions(visibleSessions, now, t), [visibleSessions, now, t])
   const [deleting, setDeleting] = useState<SessionSummary | null>(null)
   const [deletePending, setDeletePending] = useState(false)
 

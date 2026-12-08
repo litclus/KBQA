@@ -4,6 +4,7 @@ import { assertSameOrigin, requireUser } from '../../../utils/security/auth'
 import { env } from '../../../utils/config/env'
 import { apiError } from '../../../utils/core/http'
 import { listKbs } from '../../../utils/knowledge/kb'
+import { attachmentContext } from '../../../utils/knowledge/attachments'
 
 interface AnthropicBody {
   messages?: Array<{ role?: string; content?: unknown }>
@@ -21,6 +22,25 @@ function textOf(content: unknown): string {
       return ''
     })
     .join('')
+}
+
+function fileIdsOf(content: unknown): string[] {
+  if (!Array.isArray(content)) return []
+  return content.flatMap((block) => {
+    if (!block || typeof block !== 'object') return []
+    const value = block as {
+      type?: string
+      source?: { type?: string; file_id?: string }
+    }
+    if (
+      (value.type === 'document' || value.type === 'image') &&
+      value.source?.type === 'file' &&
+      value.source.file_id
+    ) {
+      return [value.source.file_id]
+    }
+    return []
+  })
 }
 
 function sse(event: string | null, data: unknown): string {
@@ -42,18 +62,18 @@ export default defineEventHandler(async (event) => {
       (message): message is { role: 'user' | 'assistant'; content: unknown } =>
         message.role === 'user' || message.role === 'assistant'
     )
-    .map((message) => ({ role: message.role, text: textOf(message.content).trim() }))
-    .filter((message) => message.text)
+    .map((message) => ({
+      role: message.role,
+      text: textOf(message.content).trim(),
+      files: message.role === 'user' ? fileIdsOf(message.content) : []
+    }))
+    .filter((message) => message.text || message.files.length > 0)
 
   const lastUserIndex = turns.map((turn) => turn.role).lastIndexOf('user')
   if (lastUserIndex < 0) apiError('VALIDATION_FAILED', '缺少用户消息', 400)
   const last = turns[lastUserIndex]!
-  const history = turns.slice(Math.max(0, lastUserIndex - 6), lastUserIndex)
-  const message = history.length
-    ? `对话历史：\n${history
-        .map((turn) => `${turn.role === 'user' ? '用户' : '助手'}：${turn.text}`)
-        .join('\n')}\n\n当前问题：${last.text}`
-    : last.text
+  const attachmentText = await attachmentContext(user.id, last.files)
+  const message = [attachmentText, last.text].filter(Boolean).join('\n\n')
 
   const port = env('PORT', env('NITRO_PORT', '8080'))
   const sessionId = getHeader(event, 'x-kbqa-session') ?? ''
@@ -63,7 +83,11 @@ export default defineEventHandler(async (event) => {
       'content-type': 'application/json',
       cookie: getHeader(event, 'cookie') ?? ''
     },
-    body: JSON.stringify({ message, ...(sessionId ? { sessionId } : {}) })
+    body: JSON.stringify({
+      message,
+      query: last.text || '总结附件内容',
+      ...(sessionId ? { sessionId } : {})
+    })
   }).catch((error) => {
     throw new Error(`chat upstream failed: ${error instanceof Error ? error.message : error}`)
   })

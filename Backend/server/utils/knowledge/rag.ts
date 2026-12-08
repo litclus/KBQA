@@ -71,6 +71,7 @@ export async function searchKb(
 
   const candidateLimit = kb.settings?.candidateLimit ?? intEnv('RETRIEVAL_CANDIDATES', 50)
   const result = await withKb({ schemaName: kb.schemaName, roleName: kb.roleName }, async (client) => {
+    await client.query('SAVEPOINT hybrid_search')
     try {
       return await client.query<SearchRow>(
         `WITH vec AS (
@@ -105,7 +106,9 @@ export async function searchKb(
       )
     } catch (error) {
       // pg_search syntax/normalizer edge cases should not take the whole
-      // knowledge base offline; fall back to vector-only retrieval.
+      // knowledge base offline; roll the failed statement back and fall
+      // back to vector-only retrieval.
+      await client.query('ROLLBACK TO SAVEPOINT hybrid_search')
       console.warn('[rag] hybrid search failed, falling back to vector:', error instanceof Error ? error.message : error)
       return await client.query<SearchRow>(
         `SELECT c.id, c.content, c.section_id, c.document_id, c.page_from, c.page_to,
