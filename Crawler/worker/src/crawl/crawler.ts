@@ -23,11 +23,11 @@ import {
   type CrawlRecipe,
   type DocCandidate
 } from '@kbqa/shared'
-import { ARTIFACTS_DIR, CRAWL_USER_AGENT, intEnv } from './env'
-import { enqueueIngest, EventBus } from './events'
+import { ARTIFACTS_DIR, CRAWL_USER_AGENT, intEnv } from '../shared/env'
+import { enqueueIngest, EventBus } from '../shared/events'
 import { InputReader, sleep } from './input'
-import { insertPage, loadCrawlState, loadJob, pool, saveCrawlState, setJobStatus } from './db'
-import { decryptState, encryptState } from './state'
+import { insertPage, loadCrawlState, loadJob, pool, saveCrawlState, setJobStatus } from '../shared/db'
+import { decryptState, encryptState } from '../shared/state'
 
 class CancelledError extends Error {
   constructor() {

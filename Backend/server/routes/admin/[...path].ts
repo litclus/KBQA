@@ -1,6 +1,6 @@
 import { extname } from 'node:path'
 import { defineEventHandler, getRequestURL, setResponseStatus } from 'h3'
-import { serveSpa } from '../../utils/spa'
+import { serveSpa } from '../../utils/core/spa'
 
 export default defineEventHandler((event) => {
   const path = getRequestURL(event).pathname

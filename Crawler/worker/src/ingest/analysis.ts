@@ -1,5 +1,5 @@
 import { sectionAnalysisSchema, type SectionAnalysis, type SectionType } from '@kbqa/shared'
-import { env, intEnv } from './env'
+import { env, intEnv } from '../shared/env'
 
 const ENABLED = env('ANALYSIS_ENABLED', 'true') !== 'false'
 const REQUIRED = env('ANALYSIS_REQUIRED', 'true') !== 'false'

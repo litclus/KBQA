@@ -1,13 +1,13 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { defineEventHandler, readBody } from 'h3'
-import { assertSameOrigin, requireUser } from '../../../utils/auth'
-import { apiError, requireRouteParam } from '../../../utils/http'
-import { requireKbRole } from '../../../utils/kb'
-import { embedQuery, rerank, searchKb } from '../../../utils/rag'
-import { getJson, getKbVersion, rateLimit, setJson } from '../../../utils/redis'
-import { env, intEnv } from '../../../utils/env'
-import { parseInput } from '../../../utils/validate'
+import { assertSameOrigin, requireUser } from '../../../utils/security/auth'
+import { apiError, requireRouteParam } from '../../../utils/core/http'
+import { requireKbRole } from '../../../utils/knowledge/kb'
+import { embedQuery, rerank, searchKb } from '../../../utils/knowledge/rag'
+import { getJson, getKbVersion, rateLimit, setJson } from '../../../utils/core/redis'
+import { env, intEnv } from '../../../utils/config/env'
+import { parseInput } from '../../../utils/core/validate'
 
 const inputSchema = z.object({ query: z.string().min(1).max(2000) })
 

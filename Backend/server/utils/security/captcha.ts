@@ -1,6 +1,6 @@
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto'
 import svgCaptcha from 'svg-captcha'
-import { redis } from './redis'
+import { redis } from '../core/redis'
 
 const TTL_SECONDS = 300
 

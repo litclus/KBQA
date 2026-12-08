@@ -1,4 +1,4 @@
 import { defineEventHandler } from 'h3'
-import { serveSpa } from '../utils/spa'
+import { serveSpa } from '../utils/core/spa'
 
 export default defineEventHandler(serveSpa)

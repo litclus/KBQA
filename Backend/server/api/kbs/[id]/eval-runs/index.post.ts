@@ -1,13 +1,13 @@
 import { evalRunSettingsSchema } from '@kbqa/shared'
 import { defineEventHandler, readBody, setResponseStatus } from 'h3'
 import { z } from 'zod'
-import { audit } from '../../../../utils/audit'
-import { assertSameOrigin, clientIp, requireUser } from '../../../../utils/auth'
-import { adminQuery } from '../../../../utils/db'
-import { apiError, requireRouteParam } from '../../../../utils/http'
-import { requireKbRole } from '../../../../utils/kb'
-import { rateLimit, redis } from '../../../../utils/redis'
-import { parseInput } from '../../../../utils/validate'
+import { audit } from '../../../../utils/ops/audit'
+import { assertSameOrigin, clientIp, requireUser } from '../../../../utils/security/auth'
+import { adminQuery } from '../../../../utils/core/db'
+import { apiError, requireRouteParam } from '../../../../utils/core/http'
+import { requireKbRole } from '../../../../utils/knowledge/kb'
+import { rateLimit, redis } from '../../../../utils/core/redis'
+import { parseInput } from '../../../../utils/core/validate'
 
 const inputSchema = z.object({
   k: z.number().int().min(1).max(20).default(5),

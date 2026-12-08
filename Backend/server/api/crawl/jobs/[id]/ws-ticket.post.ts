@@ -1,7 +1,7 @@
-import { requireRouteParam } from '../../../../utils/http'
+import { requireRouteParam } from '../../../../utils/core/http'
 import { defineEventHandler } from 'h3'
-import { assertSameOrigin, requireUser } from '../../../../utils/auth'
-import { issueWsTicket, requireJobAccess } from '../../../../utils/crawl'
+import { assertSameOrigin, requireUser } from '../../../../utils/security/auth'
+import { issueWsTicket, requireJobAccess } from '../../../../utils/knowledge/crawl'
 
 export default defineEventHandler(async (event) => {
   assertSameOrigin(event)

@@ -1,12 +1,12 @@
-import { requireRouteParam } from '../../../utils/http'
+import { requireRouteParam } from '../../../utils/core/http'
 import { kbSettingsSchema } from '@kbqa/shared'
 import { defineEventHandler,  readBody } from 'h3'
-import { audit } from '../../../utils/audit'
-import { assertSameOrigin, clientIp, requireUser } from '../../../utils/auth'
-import { adminQuery } from '../../../utils/db'
-import { getKbForUser, requireKbRole } from '../../../utils/kb'
-import { redis } from '../../../utils/redis'
-import { parseInput } from '../../../utils/validate'
+import { audit } from '../../../utils/ops/audit'
+import { assertSameOrigin, clientIp, requireUser } from '../../../utils/security/auth'
+import { adminQuery } from '../../../utils/core/db'
+import { getKbForUser, requireKbRole } from '../../../utils/knowledge/kb'
+import { redis } from '../../../utils/core/redis'
+import { parseInput } from '../../../utils/core/validate'
 
 export default defineEventHandler(async (event) => {
   assertSameOrigin(event)

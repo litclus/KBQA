@@ -1,8 +1,8 @@
 import { defineEventHandler, getRouterParam } from 'h3'
-import { requireUser } from '../../../../utils/auth'
-import { appPool } from '../../../../utils/db'
-import { pageMeta, pagination } from '../../../../utils/http'
-import { requireKbRole } from '../../../../utils/kb'
+import { requireUser } from '../../../../utils/security/auth'
+import { appPool } from '../../../../utils/core/db'
+import { pageMeta, pagination } from '../../../../utils/core/http'
+import { requireKbRole } from '../../../../utils/knowledge/kb'
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)

@@ -4,9 +4,9 @@ import { fileURLToPath } from 'node:url'
 import { Redis } from 'ioredis'
 import type { Kb } from '@kbqa/shared'
 import type { EvalRunSettings } from '@kbqa/shared'
-import { closeDb, adminPool } from '../server/utils/db'
-import { env } from '../server/utils/env'
-import { embedQuery, rerank, searchKb } from '../server/utils/rag'
+import { closeDb, adminPool } from '../../server/utils/core/db'
+import { env } from '../../server/utils/config/env'
+import { embedQuery, rerank, searchKb } from '../../server/utils/knowledge/rag'
 
 const here = dirname(fileURLToPath(import.meta.url))
 config({ path: resolve(here, '../../.env') })

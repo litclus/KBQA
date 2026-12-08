@@ -1,4 +1,4 @@
-import { adminQuery } from './db'
+import { adminQuery } from '../core/db'
 import { env } from './env'
 import { decryptSecret, encryptSecret } from './secret-box'
 

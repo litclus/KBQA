@@ -1,4 +1,4 @@
-import { env, intEnv } from './env'
+import { env, intEnv } from '../shared/env'
 
 export async function embedTexts(texts: string[]): Promise<number[][]> {
   if (!texts.length) return []

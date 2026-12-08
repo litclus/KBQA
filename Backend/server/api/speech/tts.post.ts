@@ -1,10 +1,10 @@
 import { z } from 'zod'
 import { defineEventHandler, readBody, setHeader, setResponseStatus } from 'h3'
-import { assertSameOrigin, requireUser } from '../../utils/auth'
-import { getProviderConfig } from '../../utils/providers'
-import { apiError } from '../../utils/http'
-import { rateLimit } from '../../utils/redis'
-import { parseInput } from '../../utils/validate'
+import { assertSameOrigin, requireUser } from '../../utils/security/auth'
+import { getProviderConfig } from '../../utils/config/providers'
+import { apiError } from '../../utils/core/http'
+import { rateLimit } from '../../utils/core/redis'
+import { parseInput } from '../../utils/core/validate'
 
 const inputSchema = z.object({
   text: z.string().min(1).max(8000),

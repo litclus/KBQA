@@ -1,9 +1,9 @@
 import { defineEventHandler, getQuery } from 'h3'
-import { requireUser } from '../../../../utils/auth'
-import { adminQuery } from '../../../../utils/db'
-import { compareEvalDetails, type EvalDetailItem } from '../../../../utils/eval'
-import { apiError, requireRouteParam } from '../../../../utils/http'
-import { requireKbRole } from '../../../../utils/kb'
+import { requireUser } from '../../../../utils/security/auth'
+import { adminQuery } from '../../../../utils/core/db'
+import { compareEvalDetails, type EvalDetailItem } from '../../../../utils/knowledge/eval'
+import { apiError, requireRouteParam } from '../../../../utils/core/http'
+import { requireKbRole } from '../../../../utils/knowledge/kb'
 
 interface RunRow {
   id: string

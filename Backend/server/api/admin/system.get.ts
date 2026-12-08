@@ -1,9 +1,9 @@
 import { defineEventHandler } from 'h3'
-import { requireAdmin } from '../../utils/auth'
-import { adminQuery } from '../../utils/db'
-import { env } from '../../utils/env'
-import { metricsSnapshot } from '../../utils/metrics'
-import { redis } from '../../utils/redis'
+import { requireAdmin } from '../../utils/security/auth'
+import { adminQuery } from '../../utils/core/db'
+import { env } from '../../utils/config/env'
+import { metricsSnapshot } from '../../utils/core/metrics'
+import { redis } from '../../utils/core/redis'
 
 async function check(url: string): Promise<boolean> {
   try {

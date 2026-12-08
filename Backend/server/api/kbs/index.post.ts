@@ -1,10 +1,10 @@
 import { createKbInputSchema } from '@kbqa/shared'
 import { defineEventHandler, readBody } from 'h3'
-import { audit } from '../../utils/audit'
-import { assertSameOrigin, clientIp, requireUser } from '../../utils/auth'
-import { apiError } from '../../utils/http'
-import { createKb } from '../../utils/kb'
-import { parseInput } from '../../utils/validate'
+import { audit } from '../../utils/ops/audit'
+import { assertSameOrigin, clientIp, requireUser } from '../../utils/security/auth'
+import { apiError } from '../../utils/core/http'
+import { createKb } from '../../utils/knowledge/kb'
+import { parseInput } from '../../utils/core/validate'
 
 export default defineEventHandler(async (event) => {
   assertSameOrigin(event)

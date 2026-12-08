@@ -1,5 +1,5 @@
 import pg from 'pg'
-import { env } from './env'
+import { env } from '../config/env'
 
 const { Pool } = pg
 

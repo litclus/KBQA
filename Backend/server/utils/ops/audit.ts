@@ -1,4 +1,4 @@
-import { appPool } from './db'
+import { appPool } from '../core/db'
 
 export async function audit(input: {
   userId?: string | null

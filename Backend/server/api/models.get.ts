@@ -1,5 +1,5 @@
 import { defineEventHandler } from 'h3'
-import { requireUser } from '../utils/auth'
+import { requireUser } from '../utils/security/auth'
 
 export default defineEventHandler(async (event) => {
   await requireUser(event)

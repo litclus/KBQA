@@ -1,4 +1,4 @@
-import { adminQuery, quoteIdent, withAdminTransaction } from './db'
+import { adminQuery, quoteIdent, withAdminTransaction } from '../core/db'
 
 export interface ReconcileResult {
   orphanRoles: string[]

@@ -2,7 +2,7 @@ import { config } from 'dotenv'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { adminPool, closeDb, withAdminTransaction } from '../server/utils/db'
+import { adminPool, closeDb, withAdminTransaction } from '../../server/utils/core/db'
 
 const here = dirname(fileURLToPath(import.meta.url))
 config({ path: resolve(here, '../../.env') })

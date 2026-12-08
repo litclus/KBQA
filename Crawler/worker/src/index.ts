@@ -1,7 +1,7 @@
 import { Redis } from 'ioredis'
-import { assertWorkerConfig, REDIS_URL } from './env'
-import { closeDb } from './db'
-import { runCrawl } from './crawler'
+import { assertWorkerConfig, REDIS_URL } from './shared/env'
+import { closeDb } from './shared/db'
+import { runCrawl } from './crawl/crawler'
 
 assertWorkerConfig()
 const redis = new Redis(REDIS_URL, { maxRetriesPerRequest: null })
@@ -55,7 +55,7 @@ async function loop(): Promise<void> {
         } catch (error) {
           console.error(`[crawler] job ${jobId ?? id} failed`, error)
           if (jobId) {
-            const { pool } = await import('./db')
+            const { pool } = await import('./shared/db')
             await pool
               .query(
                 `UPDATE crawl_jobs SET status = 'failed', error = $2, finished_at = now() WHERE id = $1`,

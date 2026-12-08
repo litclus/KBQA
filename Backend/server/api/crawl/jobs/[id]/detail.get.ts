@@ -1,9 +1,9 @@
 import { defineEventHandler } from 'h3'
-import { requireUser } from '../../../../utils/auth'
-import { requireJobAccess } from '../../../../utils/crawl'
-import { adminQuery, withKb } from '../../../../utils/db'
-import { requireRouteParam } from '../../../../utils/http'
-import { getKbForUser, kbContext } from '../../../../utils/kb'
+import { requireUser } from '../../../../utils/security/auth'
+import { requireJobAccess } from '../../../../utils/knowledge/crawl'
+import { adminQuery, withKb } from '../../../../utils/core/db'
+import { requireRouteParam } from '../../../../utils/core/http'
+import { getKbForUser, kbContext } from '../../../../utils/knowledge/kb'
 
 interface PageRow {
   id: string

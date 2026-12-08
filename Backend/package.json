@@ -8,17 +8,18 @@
     "build": "nuxt build",
     "preview": "nuxt preview",
     "typecheck": "nuxt typecheck",
-    "migrate": "tsx scripts/migrate.ts",
-    "migrate:rollback": "tsx scripts/migrate-rollback.ts",
-    "reconcile": "tsx scripts/reconcile.ts",
-    "eval": "tsx scripts/eval-worker.ts",
-    "scheduler": "tsx scripts/scheduler.ts",
-    "notifier": "tsx scripts/notifier.ts",
-    "metrics": "tsx scripts/metrics-sampler.ts"
+    "migrate": "tsx scripts/db/migrate.ts",
+    "migrate:rollback": "tsx scripts/db/migrate-rollback.ts",
+    "reconcile": "tsx scripts/maintenance/reconcile.ts",
+    "eval": "tsx scripts/eval/eval-worker.ts",
+    "scheduler": "tsx scripts/ops/scheduler.ts",
+    "notifier": "tsx scripts/ops/notifier.ts",
+    "metrics": "tsx scripts/ops/metrics-sampler.ts"
   },
   "dependencies": {
     "@kbqa/shared": "workspace:*",
     "@langchain/core": "latest",
+    "@langchain/langgraph": "^1.7.7",
     "@langchain/openai": "latest",
     "@node-rs/argon2": "^2.0.2",
     "dotenv": "^16.4.7",
@@ -26,6 +27,7 @@
     "ioredis": "^5.4.2",
     "jose": "^6.0.8",
     "nuxt": "^4.0.0",
+    "officeparser": "^8.9.0",
     "pg": "^8.13.1",
     "svg-captcha": "^1.4.0",
     "zod": "^3.24.1"

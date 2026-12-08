@@ -6,11 +6,11 @@ import {
   diffAlerts,
   toAlertState,
   type AlertStateItem
-} from '../server/utils/alert-diff'
-import { computeAlerts, type Alert } from '../server/utils/alerts'
-import { closeDb } from '../server/utils/db'
-import { env, intEnv } from '../server/utils/env'
-import { buildWebhookPayload } from '../server/utils/webhook'
+} from '../../server/utils/ops/alert-diff'
+import { computeAlerts, type Alert } from '../../server/utils/ops/alerts'
+import { closeDb } from '../../server/utils/core/db'
+import { env, intEnv } from '../../server/utils/config/env'
+import { buildWebhookPayload } from '../../server/utils/ops/webhook'
 
 const here = dirname(fileURLToPath(import.meta.url))
 config({ path: resolve(here, '../../.env') })

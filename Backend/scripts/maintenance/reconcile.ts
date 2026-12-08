@@ -1,8 +1,8 @@
 import { config } from 'dotenv'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { closeDb } from '../server/utils/db'
-import { reconcileKbDatabase } from '../server/utils/reconcile'
+import { closeDb } from '../../server/utils/core/db'
+import { reconcileKbDatabase } from '../../server/utils/knowledge/reconcile'
 
 const here = dirname(fileURLToPath(import.meta.url))
 config({ path: resolve(here, '../../.env') })

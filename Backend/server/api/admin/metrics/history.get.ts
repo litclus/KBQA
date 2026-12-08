@@ -1,6 +1,6 @@
 import { defineEventHandler, getQuery } from 'h3'
-import { requireAdmin } from '../../../utils/auth'
-import { adminQuery } from '../../../utils/db'
+import { requireAdmin } from '../../../utils/security/auth'
+import { adminQuery } from '../../../utils/core/db'
 
 interface SampleRow {
   created_at: Date

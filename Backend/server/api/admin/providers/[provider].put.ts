@@ -1,10 +1,10 @@
 import { z } from 'zod'
 import { defineEventHandler, readBody } from 'h3'
-import { audit } from '../../../utils/audit'
-import { assertSameOrigin, clientIp, requireAdmin } from '../../../utils/auth'
-import { apiError, requireRouteParam } from '../../../utils/http'
-import { updateProvider, type ProviderName } from '../../../utils/providers'
-import { parseInput } from '../../../utils/validate'
+import { audit } from '../../../utils/ops/audit'
+import { assertSameOrigin, clientIp, requireAdmin } from '../../../utils/security/auth'
+import { apiError, requireRouteParam } from '../../../utils/core/http'
+import { updateProvider, type ProviderName } from '../../../utils/config/providers'
+import { parseInput } from '../../../utils/core/validate'
 
 const inputSchema = z.object({
   apiKey: z.string().max(300).nullable().optional(),

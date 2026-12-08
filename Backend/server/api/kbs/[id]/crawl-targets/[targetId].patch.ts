@@ -1,11 +1,11 @@
 import { defineEventHandler, readBody } from 'h3'
 import { updateCrawlTargetInputSchema } from '@kbqa/shared'
-import { audit } from '../../../../utils/audit'
-import { assertSameOrigin, clientIp, requireUser } from '../../../../utils/auth'
-import { updateTarget } from '../../../../utils/crawl'
-import { requireRouteParam } from '../../../../utils/http'
-import { requireKbRole } from '../../../../utils/kb'
-import { parseInput } from '../../../../utils/validate'
+import { audit } from '../../../../utils/ops/audit'
+import { assertSameOrigin, clientIp, requireUser } from '../../../../utils/security/auth'
+import { updateTarget } from '../../../../utils/knowledge/crawl'
+import { requireRouteParam } from '../../../../utils/core/http'
+import { requireKbRole } from '../../../../utils/knowledge/kb'
+import { parseInput } from '../../../../utils/core/validate'
 
 export default defineEventHandler(async (event) => {
   assertSameOrigin(event)

@@ -1,15 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import type { CreateKbInput, Kb, KbRole } from '@kbqa/shared'
-import { intEnv } from './env'
-import { apiError } from './http'
+import { intEnv } from '../config/env'
+import { apiError } from '../core/http'
 import {
   adminQuery,
   quoteIdent,
   withAdminTransaction,
   type DbClient,
   type KbContext
-} from './db'
-import type { UserRow } from './auth'
+} from '../core/db'
+import type { UserRow } from '../security/auth'
 
 interface KbRow {
   id: string

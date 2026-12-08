@@ -1,7 +1,7 @@
 import { defineEventHandler } from 'h3'
-import { requireAdmin } from '../../utils/auth'
-import { adminQuery } from '../../utils/db'
-import { pageMeta, pagination } from '../../utils/http'
+import { requireAdmin } from '../../utils/security/auth'
+import { adminQuery } from '../../utils/core/db'
+import { pageMeta, pagination } from '../../utils/core/http'
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)

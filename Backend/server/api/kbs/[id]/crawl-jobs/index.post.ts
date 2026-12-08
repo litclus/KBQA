@@ -1,11 +1,11 @@
-import { requireRouteParam } from '../../../../utils/http'
+import { requireRouteParam } from '../../../../utils/core/http'
 import { defineEventHandler,  readBody } from 'h3'
 import { z } from 'zod'
-import { audit } from '../../../../utils/audit'
-import { assertSameOrigin, clientIp, requireUser } from '../../../../utils/auth'
-import { createJob } from '../../../../utils/crawl'
-import { requireKbRole } from '../../../../utils/kb'
-import { parseInput } from '../../../../utils/validate'
+import { audit } from '../../../../utils/ops/audit'
+import { assertSameOrigin, clientIp, requireUser } from '../../../../utils/security/auth'
+import { createJob } from '../../../../utils/knowledge/crawl'
+import { requireKbRole } from '../../../../utils/knowledge/kb'
+import { parseInput } from '../../../../utils/core/validate'
 
 const inputSchema = z.object({ targetId: z.string().uuid() })
 

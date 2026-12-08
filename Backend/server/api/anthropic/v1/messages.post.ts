@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { defineEventHandler, getHeader, readBody, setHeader, setResponseStatus } from 'h3'
-import { assertSameOrigin, requireUser } from '../../../utils/auth'
-import { env } from '../../../utils/env'
-import { apiError } from '../../../utils/http'
-import { listKbs } from '../../../utils/kb'
+import { assertSameOrigin, requireUser } from '../../../utils/security/auth'
+import { env } from '../../../utils/config/env'
+import { apiError } from '../../../utils/core/http'
+import { listKbs } from '../../../utils/knowledge/kb'
 
 interface AnthropicBody {
   messages?: Array<{ role?: string; content?: unknown }>
@@ -56,13 +56,14 @@ export default defineEventHandler(async (event) => {
     : last.text
 
   const port = env('NITRO_PORT', '3000')
+  const sessionId = getHeader(event, 'x-kbqa-session') ?? ''
   const upstream = await fetch(`http://127.0.0.1:${port}/api/kbs/${kb.id}/chat`, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
       cookie: getHeader(event, 'cookie') ?? ''
     },
-    body: JSON.stringify({ message })
+    body: JSON.stringify({ message, ...(sessionId ? { sessionId } : {}) })
   }).catch((error) => {
     throw new Error(`chat upstream failed: ${error instanceof Error ? error.message : error}`)
   })

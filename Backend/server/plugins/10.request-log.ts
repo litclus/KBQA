@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { recordRequest } from '../utils/metrics'
+import { recordRequest } from '../utils/core/metrics'
 
 export default defineNitroPlugin((nitroApp) => {
   nitroApp.hooks.hook('request', (event) => {

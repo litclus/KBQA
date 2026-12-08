@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
 import type { Kb, Source } from '@kbqa/shared'
-import { withKb } from './db'
-import { env, intEnv } from './env'
-import { getJson, getKbVersion, setJson } from './redis'
+import { withKb } from '../core/db'
+import { env, intEnv } from '../config/env'
+import { getJson, getKbVersion, setJson } from '../core/redis'
 
 interface SearchRow {
   id: string

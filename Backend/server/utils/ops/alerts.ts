@@ -1,6 +1,6 @@
-import { adminQuery } from './db'
-import { env, intEnv } from './env'
-import { redis } from './redis'
+import { adminQuery } from '../core/db'
+import { env, intEnv } from '../config/env'
+import { redis } from '../core/redis'
 
 export interface Alert {
   id: string

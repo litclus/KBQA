@@ -1,7 +1,7 @@
 import { registerInputSchema, type UserPublic } from '@kbqa/shared'
 import { defineEventHandler, readBody } from 'h3'
-import { audit } from '../../utils/audit'
-import { appPool } from '../../utils/db'
+import { audit } from '../../utils/ops/audit'
+import { appPool } from '../../utils/core/db'
 import {
   assertSameOrigin,
   clientIp,
@@ -9,12 +9,12 @@ import {
   issueSession,
   serializeUser,
   type UserRow
-} from '../../utils/auth'
-import { verifyCaptcha } from '../../utils/captcha'
-import { boolEnv } from '../../utils/env'
-import { apiError } from '../../utils/http'
-import { rateLimit } from '../../utils/redis'
-import { parseInput } from '../../utils/validate'
+} from '../../utils/security/auth'
+import { verifyCaptcha } from '../../utils/security/captcha'
+import { boolEnv } from '../../utils/config/env'
+import { apiError } from '../../utils/core/http'
+import { rateLimit } from '../../utils/core/redis'
+import { parseInput } from '../../utils/core/validate'
 
 export default defineEventHandler(async (event) => {
   assertSameOrigin(event)

@@ -1,7 +1,7 @@
 import { loginInputSchema } from '@kbqa/shared'
 import { defineEventHandler, readBody } from 'h3'
-import { audit } from '../../utils/audit'
-import { appPool } from '../../utils/db'
+import { audit } from '../../utils/ops/audit'
+import { appPool } from '../../utils/core/db'
 import {
   assertSameOrigin,
   clientIp,
@@ -9,10 +9,10 @@ import {
   serializeUser,
   verifyPassword,
   type UserRow
-} from '../../utils/auth'
-import { apiError } from '../../utils/http'
-import { rateLimit } from '../../utils/redis'
-import { parseInput } from '../../utils/validate'
+} from '../../utils/security/auth'
+import { apiError } from '../../utils/core/http'
+import { rateLimit } from '../../utils/core/redis'
+import { parseInput } from '../../utils/core/validate'
 
 export default defineEventHandler(async (event) => {
   assertSameOrigin(event)

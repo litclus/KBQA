@@ -1,5 +1,5 @@
-import { ensureBootstrap } from '../utils/bootstrap'
-import { assertProductionConfig } from '../utils/env'
+import { ensureBootstrap } from '../utils/core/bootstrap'
+import { assertProductionConfig } from '../utils/config/env'
 
 export default defineNitroPlugin(async () => {
   try {

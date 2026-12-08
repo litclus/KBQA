@@ -1,10 +1,10 @@
 import { defineEventHandler, getHeader, setHeader, setResponseStatus } from 'h3'
-import { requireAdmin } from '../utils/auth'
-import { adminQuery } from '../utils/db'
-import { env } from '../utils/env'
-import { apiError } from '../utils/http'
-import { metricsSnapshot } from '../utils/metrics'
-import { redis } from '../utils/redis'
+import { requireAdmin } from '../utils/security/auth'
+import { adminQuery } from '../utils/core/db'
+import { env } from '../utils/config/env'
+import { apiError } from '../utils/core/http'
+import { metricsSnapshot } from '../utils/core/metrics'
+import { redis } from '../utils/core/redis'
 
 function escapeLabel(value: string): string {
   return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n')

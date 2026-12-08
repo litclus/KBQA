@@ -1,5 +1,5 @@
 import { defineEventHandler } from 'h3'
-import { assertSameOrigin, revokeSession } from '../../utils/auth'
+import { assertSameOrigin, revokeSession } from '../../utils/security/auth'
 
 export default defineEventHandler(async (event) => {
   assertSameOrigin(event)

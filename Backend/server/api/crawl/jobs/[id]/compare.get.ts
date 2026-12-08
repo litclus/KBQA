@@ -1,8 +1,8 @@
 import { defineEventHandler, getQuery } from 'h3'
-import { requireUser } from '../../../../utils/auth'
-import { adminQuery } from '../../../../utils/db'
-import { apiError, requireRouteParam } from '../../../../utils/http'
-import { requireJobAccess } from '../../../../utils/crawl'
+import { requireUser } from '../../../../utils/security/auth'
+import { adminQuery } from '../../../../utils/core/db'
+import { apiError, requireRouteParam } from '../../../../utils/core/http'
+import { requireJobAccess } from '../../../../utils/knowledge/crawl'
 
 interface PageRow {
   url: string

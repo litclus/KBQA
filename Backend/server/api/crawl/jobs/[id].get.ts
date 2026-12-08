@@ -1,7 +1,7 @@
-import { requireRouteParam } from '../../../utils/http'
+import { requireRouteParam } from '../../../utils/core/http'
 import { defineEventHandler } from 'h3'
-import { requireUser } from '../../../utils/auth'
-import { mapJob, requireJobAccess } from '../../../utils/crawl'
+import { requireUser } from '../../../utils/security/auth'
+import { mapJob, requireJobAccess } from '../../../utils/knowledge/crawl'
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)

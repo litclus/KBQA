@@ -2,12 +2,12 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { extname, resolve, sep } from 'node:path'
 import type { CrawlInput, CrawlRecipe, Kb } from '@kbqa/shared'
-import { adminQuery } from './db'
-import { env } from './env'
-import { apiError } from './http'
+import { adminQuery } from '../core/db'
+import { env } from '../config/env'
+import { apiError } from '../core/http'
 import { getKbForUser } from './kb'
-import { redis } from './redis'
-import type { UserRow } from './auth'
+import { redis } from '../core/redis'
+import type { UserRow } from '../security/auth'
 
 export interface CrawlTargetRow {
   id: string

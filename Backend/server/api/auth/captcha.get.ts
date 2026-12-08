@@ -1,8 +1,8 @@
 import { defineEventHandler, setHeader } from 'h3'
-import { createCaptcha } from '../../utils/captcha'
-import { clientIp, assertSameOrigin } from '../../utils/auth'
-import { apiError } from '../../utils/http'
-import { rateLimit } from '../../utils/redis'
+import { createCaptcha } from '../../utils/security/captcha'
+import { clientIp, assertSameOrigin } from '../../utils/security/auth'
+import { apiError } from '../../utils/core/http'
+import { rateLimit } from '../../utils/core/redis'
 
 export default defineEventHandler(async (event) => {
   assertSameOrigin(event)

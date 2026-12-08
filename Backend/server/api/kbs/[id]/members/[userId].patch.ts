@@ -1,12 +1,12 @@
 import { kbRoleSchema } from '@kbqa/shared'
 import { defineEventHandler, readBody } from 'h3'
 import { z } from 'zod'
-import { audit } from '../../../../utils/audit'
-import { assertSameOrigin, clientIp, requireUser } from '../../../../utils/auth'
-import { appPool } from '../../../../utils/db'
-import { apiError, requireRouteParam } from '../../../../utils/http'
-import { requireKbRole } from '../../../../utils/kb'
-import { parseInput } from '../../../../utils/validate'
+import { audit } from '../../../../utils/ops/audit'
+import { assertSameOrigin, clientIp, requireUser } from '../../../../utils/security/auth'
+import { appPool } from '../../../../utils/core/db'
+import { apiError, requireRouteParam } from '../../../../utils/core/http'
+import { requireKbRole } from '../../../../utils/knowledge/kb'
+import { parseInput } from '../../../../utils/core/validate'
 
 const inputSchema = z.object({ role: kbRoleSchema })
 

@@ -8,9 +8,9 @@ import {
   getHeader,
   setCookie
 } from 'h3'
-import { appPool } from './db'
-import { boolEnv, env, intEnv, isProd } from './env'
-import { apiError } from './http'
+import { appPool } from '../core/db'
+import { boolEnv, env, intEnv, isProd } from '../config/env'
+import { apiError } from '../core/http'
 
 export interface UserRow {
   id: string

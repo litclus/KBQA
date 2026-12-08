@@ -2,8 +2,8 @@ import { config } from 'dotenv'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Redis } from 'ioredis'
-import { adminPool, closeDb } from '../server/utils/db'
-import { env, intEnv } from '../server/utils/env'
+import { adminPool, closeDb } from '../../server/utils/core/db'
+import { env, intEnv } from '../../server/utils/config/env'
 
 const here = dirname(fileURLToPath(import.meta.url))
 config({ path: resolve(here, '../../.env') })

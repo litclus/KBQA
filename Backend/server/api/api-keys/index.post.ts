@@ -1,11 +1,11 @@
 import { randomBytes } from 'node:crypto'
 import { defineEventHandler, readBody } from 'h3'
 import { z } from 'zod'
-import { audit } from '../../utils/audit'
-import { assertSameOrigin, clientIp, hashToken, requireUser } from '../../utils/auth'
-import { appPool } from '../../utils/db'
-import { requireKbRole } from '../../utils/kb'
-import { parseInput } from '../../utils/validate'
+import { audit } from '../../utils/ops/audit'
+import { assertSameOrigin, clientIp, hashToken, requireUser } from '../../utils/security/auth'
+import { appPool } from '../../utils/core/db'
+import { requireKbRole } from '../../utils/knowledge/kb'
+import { parseInput } from '../../utils/core/validate'
 
 const inputSchema = z.object({
   name: z.string().min(1).max(80),

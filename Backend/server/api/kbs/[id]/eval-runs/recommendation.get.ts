@@ -1,8 +1,8 @@
 import { defineEventHandler } from 'h3'
-import { requireUser } from '../../../../utils/auth'
-import { adminQuery } from '../../../../utils/db'
-import { requireRouteParam } from '../../../../utils/http'
-import { requireKbRole } from '../../../../utils/kb'
+import { requireUser } from '../../../../utils/security/auth'
+import { adminQuery } from '../../../../utils/core/db'
+import { requireRouteParam } from '../../../../utils/core/http'
+import { requireKbRole } from '../../../../utils/knowledge/kb'
 
 interface RunRow {
   id: string

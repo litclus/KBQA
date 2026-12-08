@@ -1,13 +1,13 @@
 import { z } from 'zod'
 import type { Kb } from '@kbqa/shared'
 import { defineEventHandler, readBody } from 'h3'
-import { assertSameOrigin, requireUser, type UserRow } from '../utils/auth'
-import { env, intEnv } from '../utils/env'
-import { apiError } from '../utils/http'
-import { listKbs } from '../utils/kb'
-import { embedQuery, rerank, searchKb, type SearchHit } from '../utils/rag'
-import { rateLimit } from '../utils/redis'
-import { parseInput } from '../utils/validate'
+import { assertSameOrigin, requireUser, type UserRow } from '../utils/security/auth'
+import { env, intEnv } from '../utils/config/env'
+import { apiError } from '../utils/core/http'
+import { listKbs } from '../utils/knowledge/kb'
+import { embedQuery, rerank, searchKb, type SearchHit } from '../utils/knowledge/rag'
+import { rateLimit } from '../utils/core/redis'
+import { parseInput } from '../utils/core/validate'
 
 interface KbHit extends SearchHit {
   kbId: string

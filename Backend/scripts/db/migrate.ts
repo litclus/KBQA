@@ -1,8 +1,8 @@
 import { config } from 'dotenv'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { closeDb } from '../server/utils/db'
-import { ensureBootstrap } from '../server/utils/bootstrap'
+import { closeDb } from '../../server/utils/core/db'
+import { ensureBootstrap } from '../../server/utils/core/bootstrap'
 
 const here = dirname(fileURLToPath(import.meta.url))
 config({ path: resolve(here, '../../.env') })

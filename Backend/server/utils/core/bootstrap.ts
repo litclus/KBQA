@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { hash as argonHash } from '@node-rs/argon2'
 import { adminPool, quoteIdent, withAdminTransaction } from './db'
-import { boolEnv, env } from './env'
+import { boolEnv, env } from '../config/env'
 
 function escapeLiteral(value: string): string {
   return `'${value.replace(/'/g, "''")}'`

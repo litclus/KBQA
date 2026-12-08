@@ -1,9 +1,9 @@
 import { defineEventHandler } from 'h3'
-import { audit } from '../../../../utils/audit'
-import { assertSameOrigin, clientIp, requireUser } from '../../../../utils/auth'
-import { appPool } from '../../../../utils/db'
-import { apiError, requireRouteParam } from '../../../../utils/http'
-import { requireKbRole } from '../../../../utils/kb'
+import { audit } from '../../../../utils/ops/audit'
+import { assertSameOrigin, clientIp, requireUser } from '../../../../utils/security/auth'
+import { appPool } from '../../../../utils/core/db'
+import { apiError, requireRouteParam } from '../../../../utils/core/http'
+import { requireKbRole } from '../../../../utils/knowledge/kb'
 
 export default defineEventHandler(async (event) => {
   assertSameOrigin(event)

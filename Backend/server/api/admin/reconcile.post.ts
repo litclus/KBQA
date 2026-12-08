@@ -1,6 +1,6 @@
 import { defineEventHandler } from 'h3'
-import { assertSameOrigin, requireAdmin } from '../../utils/auth'
-import { reconcileKbDatabase } from '../../utils/reconcile'
+import { assertSameOrigin, requireAdmin } from '../../utils/security/auth'
+import { reconcileKbDatabase } from '../../utils/knowledge/reconcile'
 
 export default defineEventHandler(async (event) => {
   assertSameOrigin(event)
